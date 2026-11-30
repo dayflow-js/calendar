@@ -11,17 +11,17 @@ FullCalendar 是 Web 上最成熟的日历库，如果你要的就是传统的�
 
 ## 一览
 
-|                      | FullCalendar                                    | DayFlow                                                                        |
-| :------------------- | :---------------------------------------------- | :----------------------------------------------------------------------------- |
-| 框架支持             | 围绕单一内核的 React、Vue、Angular、Svelte 封装 | 基于同一内核的 [React、Vue、Angular、Svelte](/docs-zh/introduction) 原生适配器 |
-| 开源内核包含的视图   | 月、周、日、列表                                | [日、周、月、年、日程](/docs-zh/introduction/views)                            |
-| 年视图               | 标准插件中没有                                  | 两种年视图：固定周与画布                                                       |
-| 资源 / 时间线视图    | 需商业许可                                      | [独立的付费模块](/docs-zh/introduction/resource-timeline)，内核保持 MIT        |
-| 拖拽、缩放、拖拽创建 | `interactionPlugin`                             | [拖拽插件](/docs-zh/plugins/drag)                                              |
-| 事件渲染             | `eventContent` 渲染钩子                         | [内容插槽](/docs-zh/features/content-slots)与样式注册表                        |
-| 键盘操作             | 自行实现                                        | [键盘快捷键插件](/docs-zh/plugins/keyboard-shortcuts)                          |
-| 日历同步             | 自行实现                                        | [CalDAV、Google 和 Outlook 同步](/docs-zh/caldav/overview)                     |
-| 暗色模式             | 自行编写 CSS                                    | [内置](/docs-zh/features/dark-mode)                                            |
+|                      | FullCalendar                                                                                 | DayFlow                                                                        |
+| :------------------- | :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| 框架支持             | 围绕单一内核的 React、Vue、Angular、Svelte 封装                                              | 基于同一内核的 [React、Vue、Angular、Svelte](/docs-zh/introduction) 原生适配器 |
+| 开源内核包含的视图   | 月、周、日、列表                                                                             | [日、周、月、年、日程](/docs-zh/introduction/views)                            |
+| 年视图               | [multiMonthYear](https://fullcalendar.io/docs/multimonth-grid)，包含在标准 multimonth 插件中 | 两种年视图模式：固定周与画布                                                   |
+| 资源 / 时间线视图    | 需商业许可                                                                                   | [独立的付费模块](/docs-zh/introduction/resource-timeline)，内核保持 MIT        |
+| 拖拽、缩放、拖拽创建 | `interactionPlugin`                                                                          | [拖拽插件](/docs-zh/plugins/drag)                                              |
+| 事件渲染             | `eventContent` 渲染钩子                                                                      | [内容插槽](/docs-zh/features/content-slots)与样式注册表                        |
+| 键盘操作             | 自行实现                                                                                     | [键盘快捷键插件](/docs-zh/plugins/keyboard-shortcuts)                          |
+| 日历同步             | 自行实现                                                                                     | [CalDAV、Google 和 Outlook 同步](/docs-zh/caldav/overview)                     |
+| 暗色模式             | 自行编写 CSS                                                                                 | [内置](/docs-zh/features/dark-mode)                                            |
 
 通常决定取舍的是资源排程这一行。FullCalendar 的资源和时间线视图需要商业许可，所以一个从免费月视图起步、后来需要「谁在什么时候被占用」的产品，会在同一个库内部撞上许可边界。DayFlow 的切分方式不同：日历内核和上表全部视图都保持 MIT，资源排程作为独立的包放在 [DayFlow Pro](https://pro.dayflow.studio) 里，需要时再加。
 
@@ -34,7 +34,7 @@ FullCalendar 是 Web 上最成熟的日历库，如果你要的就是传统的�
 ## 什么时候选 DayFlow
 
 - 你要在多个框架里交付同一个日历，或预计会这样。适配器很薄，配置在各框架间完全一致，Vue 应用和 React 应用的接入方式是同一套。
-- 你需要年尺度的视图，而不想为此购买商业插件。
+- 你需要的年视图有两种布局模式——固定周网格与连续画布，而不是一组响应式排布的月份表格。
 - 你偏好用代码组合而不是一个庞大的 options 对象：视图和行为由 `create*` 工厂函数组合而成，没用到的功能不会进入产物。
 - 你希望编辑能力（拖拽、缩放、键盘、右键菜单）是显式按需启用的插件。
 

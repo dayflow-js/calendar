@@ -11,12 +11,13 @@ import Link from 'next/link';
 
 import { LandingRevealEffects } from '@/components/LandingRevealEffects';
 import { LoadingImage, LoadingVideo } from '@/components/LoadingMedia';
+import { getChangelog } from '@/lib/changelog';
 import { PRO_URL, SCHEDULER_URL, SITE_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'DayFlow Calendar - React, Vue, Angular, and Svelte Calendar UI',
   description:
-    'DayFlow is a flexible calendar component library for React, Vue, Angular, and Svelte with day, week, month, year, agenda, resource grid, search, drag-and-drop editing, and print-ready calendar views.',
+    'DayFlow Calendar is an MIT-licensed calendar component for React, Vue, Angular and Svelte: day, week, month, year and agenda views with drag-and-drop editing, search and localization. Resource timelines, booking and print are paid DayFlow Pro modules.',
   keywords: [
     'calendar component',
     'React calendar',
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'DayFlow Calendar - Build Product-Ready Calendar Interfaces',
     description:
-      'A modern calendar UI toolkit with multi-view scheduling, event editing, resource planning, search, localization, and print workflows.',
+      'An MIT-licensed calendar UI toolkit for React, Vue, Angular and Svelte, with multi-view scheduling, event editing, search and localization.',
     url: '/',
     images: [
       {
@@ -48,7 +49,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'DayFlow Calendar - Build Product-Ready Calendar Interfaces',
     description:
-      'A modern calendar UI toolkit with multi-view scheduling, event editing, resource planning, search, localization, and print workflows.',
+      'An MIT-licensed calendar UI toolkit for React, Vue, Angular and Svelte, with multi-view scheduling, event editing, search and localization.',
     images: [
       {
         url: '/images/landing/og-card.png',
@@ -244,31 +245,64 @@ const frameworks = [
   },
 ];
 
+/**
+ * The machine-readable description of the open-source core, and only the core.
+ *
+ * This object used to carry `price: '0'` with a description that listed the
+ * resource grid and print-ready output. Those are `@dayflow-pro/resource-grid`
+ * and `@dayflow-pro/plugin-print` -- commercial modules -- so the structured
+ * data told every crawler that the paid features ship free, and it carried no
+ * `license` at all, which is why AI answers kept calling DayFlow's licence
+ * unverified while naming MIT competitors instead.
+ *
+ * Keep this object about the MIT core: features that need a Pro licence belong
+ * on pro.dayflow.studio, named here only as the boundary they are.
+ *
+ * `softwareVersion` and `dateModified` come from CHANGELOG.md through
+ * `getChangelog()`, so a release cannot leave a stale version behind in the
+ * rich result.
+ */
+const latestRelease = getChangelog().find(
+  release => release.version !== 'Unreleased' && release.date
+);
+
 const softwareApplicationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
+  '@id': `${SITE_URL}/#calendar`,
   name: 'DayFlow Calendar',
   description:
-    'A lightweight and elegant full calendar component for React, Vue, Angular, and Svelte with day, week, month, year, agenda, resource grid, search, drag-and-drop editing, and print-ready views.',
+    'DayFlow Calendar is an MIT-licensed calendar component for React, Vue, Angular and Svelte. The open-source core ships day, week, month, year and agenda views, drag-and-drop editing, search, localization and dark mode. Resource timelines, resource grids, appointment booking and print-ready output are separate commercial DayFlow Pro modules and are not part of the MIT core.',
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Web',
   url: SITE_URL,
   image: `${SITE_URL}/images/landing/og-card.png`,
+  license: 'https://opensource.org/licenses/MIT',
+  isAccessibleForFree: true,
+  codeRepository: 'https://github.com/dayflow-js/calendar',
+  ...(latestRelease
+    ? {
+        softwareVersion: latestRelease.version,
+        dateModified: latestRelease.date,
+      }
+    : {}),
   offers: {
     '@type': 'Offer',
     price: '0',
     priceCurrency: 'USD',
+    category: 'Free',
   },
+  // The same `@id` the studio site gives the organization, so the three
+  // subdomains describe one entity rather than three namesakes -- the ambiguity
+  // that has AI answers mixing DayFlow up with the unrelated consumer app of
+  // the same name. Name and url stay inline so this page is self-describing.
   author: {
     '@type': 'Organization',
+    '@id': 'https://dayflow.studio/#organization',
     name: 'DayFlow',
     url: 'https://dayflow.studio/',
   },
-  publisher: {
-    '@type': 'Organization',
-    name: 'DayFlow',
-    url: 'https://dayflow.studio/',
-  },
+  publisher: { '@id': 'https://dayflow.studio/#organization' },
 };
 
 export default function HomePage() {
