@@ -1,6 +1,6 @@
 ---
 title: 'FullCalendar の代替'
-description: 'DayFlow と FullCalendar の比較：MIT ライセンスのままのすべてのビュー、React・Vue・Angular・Svelte で共通のコア、そして項目ごとに対応づけたプラグイン API。'
+description: 'DayFlow と FullCalendar の比較：全ビューが MIT ライセンス、4 フレームワーク共通のコア、項目ごとに対応するプラグイン API。'
 ---
 
 # React・Vue・Angular・Svelte のための FullCalendar 代替
@@ -11,17 +11,17 @@ FullCalendar は Web で最も実績のあるカレンダーライブラリで�
 
 ## 概要
 
-|                                  | FullCalendar                                     | DayFlow                                                                                |
-| :------------------------------- | :----------------------------------------------- | :------------------------------------------------------------------------------------- |
-| フレームワーク対応               | 単一コアをラップする React・Vue・Angular・Svelte | 同一コア上の [React・Vue・Angular・Svelte](/docs-ja/introduction) ネイティブアダプター |
-| OSS コアのビュー                 | 月、週、日、リスト                               | [日、週、月、年、アジェンダ](/docs-ja/introduction/views)                              |
-| 年ビュー                         | 標準プラグインには含まれない                     | 固定週とキャンバスの 2 種類                                                            |
-| リソース / タイムラインビュー    | 商用ライセンスが必要                             | [別売モジュール](/docs-ja/introduction/resource-timeline)、コアは MIT のまま           |
-| ドラッグ、リサイズ、ドラッグ作成 | `interactionPlugin`                              | [ドラッグプラグイン](/docs-ja/plugins/drag)                                            |
-| イベント描画                     | `eventContent` レンダーフック                    | [コンテンツスロット](/docs-ja/features/content-slots)とスタイルレジストリ              |
-| キーボード操作                   | 自前で実装                                       | [キーボードショートカットプラグイン](/docs-ja/plugins/keyboard-shortcuts)              |
-| カレンダー同期                   | 自前で実装                                       | [CalDAV・Google・Outlook 同期](/docs-ja/caldav/overview)                               |
-| ダークモード                     | 自分で CSS を書く                                | [標準で対応](/docs-ja/features/dark-mode)                                              |
+|                                  | FullCalendar                                                                                           | DayFlow                                                                                |
+| :------------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
+| フレームワーク対応               | 単一コアをラップする React・Vue・Angular・Svelte                                                       | 同一コア上の [React・Vue・Angular・Svelte](/docs-ja/introduction) ネイティブアダプター |
+| OSS コアのビュー                 | 月、週、日、リスト                                                                                     | [日、週、月、年、アジェンダ](/docs-ja/introduction/views)                              |
+| 年ビュー                         | [multiMonthYear](https://fullcalendar.io/docs/multimonth-grid)、標準の multimonth プラグインに含まれる | 固定週とキャンバスの 2 モード                                                          |
+| リソース / タイムラインビュー    | 商用ライセンスが必要                                                                                   | [別売モジュール](/docs-ja/introduction/resource-timeline)、コアは MIT のまま           |
+| ドラッグ、リサイズ、ドラッグ作成 | `interactionPlugin`                                                                                    | [ドラッグプラグイン](/docs-ja/plugins/drag)                                            |
+| イベント描画                     | `eventContent` レンダーフック                                                                          | [コンテンツスロット](/docs-ja/features/content-slots)とスタイルレジストリ              |
+| キーボード操作                   | 自前で実装                                                                                             | [キーボードショートカットプラグイン](/docs-ja/plugins/keyboard-shortcuts)              |
+| カレンダー同期                   | 自前で実装                                                                                             | [CalDAV・Google・Outlook 同期](/docs-ja/caldav/overview)                               |
+| ダークモード                     | 自分で CSS を書く                                                                                      | [標準で対応](/docs-ja/features/dark-mode)                                              |
 
 判断を分けることが多いのはリソーススケジューリングの行です。FullCalendar のリソースビューとタイムラインビューは商用ライセンスが必要なので、無料の月ビューから始めて後から「誰がいつ埋まっているか」が必要になった製品は、同じライブラリの中でライセンスの境界にぶつかります。DayFlow はこの線の引き方が違います。カレンダーコアと上記のすべてのビューは MIT のままで、リソース計画は [DayFlow Pro](https://pro.dayflow.studio) の別パッケージとして、必要なときだけ追加します。
 
@@ -34,7 +34,7 @@ FullCalendar は Web で最も実績のあるカレンダーライブラリで�
 ## DayFlow を選ぶとき
 
 - 同じカレンダーを複数のフレームワークで提供する、あるいはその見込みがあるとき。アダプターは薄く、設定はフレームワーク間で同一なので、Vue アプリと React アプリの組み立て方は同じです。
-- 商用プラグインなしで年単位のビューが必要なとき。
+- 月テーブルを並べたグリッドではなく、固定週グリッドと連続キャンバスという 2 つのレイアウトモードの年ビューが必要なとき。
 - 巨大なオプションオブジェクトよりコードでの構成を好むとき。ビューと挙動は `create*` ファクトリーで組み立てるため、使わない機能はバンドルに入りません。
 - 編集機能（ドラッグ、リサイズ、キーボード、コンテキストメニュー）を明示的に選んで有効化したいとき。
 
