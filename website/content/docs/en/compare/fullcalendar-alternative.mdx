@@ -11,17 +11,17 @@ This page is about where the two differ in practice, not about which is "better"
 
 ## At a Glance
 
-|                              | FullCalendar                                             | DayFlow                                                                           |
-| :--------------------------- | :------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| Framework support            | Wrappers around one core for React, Vue, Angular, Svelte | Native adapters for [React, Vue, Angular, Svelte](/docs/introduction) on one core |
-| Views in the OSS core        | Month, week, day, list                                   | [Day, week, month, year, agenda](/docs/introduction/views)                        |
-| Year view                    | Not in the standard plugins                              | Two year views: fixed-week and canvas                                             |
-| Resource / timeline views    | Commercially licensed                                    | [Separate paid modules](/docs/introduction/resource-timeline), core stays MIT     |
-| Drag, resize, drag-to-create | `interactionPlugin`                                      | [Drag plugin](/docs/plugins/drag)                                                 |
-| Event rendering              | `eventContent` render hooks                              | [Content slots](/docs/features/content-slots) and a style registry                |
-| Keyboard workflows           | Build your own                                           | [Keyboard shortcuts plugin](/docs/plugins/keyboard-shortcuts)                     |
-| Calendar sync                | Build your own                                           | [CalDAV, Google and Outlook sync](/docs/caldav/overview)                          |
-| Dark mode                    | Author your own CSS                                      | [Built in](/docs/features/dark-mode)                                              |
+|                              | FullCalendar                                                                                      | DayFlow                                                                           |
+| :--------------------------- | :------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
+| Framework support            | Wrappers around one core for React, Vue, Angular, Svelte                                          | Native adapters for [React, Vue, Angular, Svelte](/docs/introduction) on one core |
+| Views in the OSS core        | Month, week, day, list                                                                            | [Day, week, month, year, agenda](/docs/introduction/views)                        |
+| Year view                    | [multiMonthYear](https://fullcalendar.io/docs/multimonth-grid), in the standard multimonth plugin | Two year modes: fixed-week and canvas                                             |
+| Resource / timeline views    | Commercially licensed                                                                             | [Separate paid modules](/docs/introduction/resource-timeline), core stays MIT     |
+| Drag, resize, drag-to-create | `interactionPlugin`                                                                               | [Drag plugin](/docs/plugins/drag)                                                 |
+| Event rendering              | `eventContent` render hooks                                                                       | [Content slots](/docs/features/content-slots) and a style registry                |
+| Keyboard workflows           | Build your own                                                                                    | [Keyboard shortcuts plugin](/docs/plugins/keyboard-shortcuts)                     |
+| Calendar sync                | Build your own                                                                                    | [CalDAV, Google and Outlook sync](/docs/caldav/overview)                          |
+| Dark mode                    | Author your own CSS                                                                               | [Built in](/docs/features/dark-mode)                                              |
 
 The row that usually decides it is resource scheduling. FullCalendar's resource and timeline views require a commercial licence, so a product that starts with a free month view and later needs "who is booked when" hits a licence boundary inside the same library. DayFlow draws that line differently: the calendar core and every view above stay MIT, and resource planning lives in [DayFlow Pro](https://pro.dayflow.studio) as separate packages you add only if you need them.
 
@@ -34,7 +34,7 @@ The row that usually decides it is resource scheduling. FullCalendar's resource 
 ## Choose DayFlow When
 
 - You ship the same calendar in more than one framework, or expect to. The adapters are thin and the configuration is identical across them, so a Vue app and a React app are set up the same way.
-- You want year-scale views without a commercial plugin.
+- You want a year view with two layout modes -- a fixed-week grid and a continuous canvas -- rather than a responsive grid of month tables.
 - You prefer configuration in code over a large options object: views and behaviour are composed from `create*` factories, so unused features are not in the bundle.
 - You want the editing surface (drag, resize, keyboard, context menu) as explicit plugins you opt into.
 
