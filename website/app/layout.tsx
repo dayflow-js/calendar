@@ -23,10 +23,19 @@ export const metadata: Metadata = {
   },
   description:
     'A lightweight and elegant full calendar component for React, Vue, Angular, and Svelte. Supports day, week, month, and year views with drag-and-drop, localization, and dark mode.',
+  // Square icons with explicit sizes: Bing and Google drop a favicon from the
+  // results page when it isn't square (the old set was 1351x1164).
   icons: {
-    icon: `${BASE_PATH}/icon.png`,
-    shortcut: `${BASE_PATH}/icon.png`,
-    apple: `${BASE_PATH}/apple-icon.png`,
+    icon: [
+      { url: `${BASE_PATH}/icon.png`, type: 'image/png', sizes: '512x512' },
+    ],
+    apple: [
+      {
+        url: `${BASE_PATH}/apple-icon.png`,
+        type: 'image/png',
+        sizes: '180x180',
+      },
+    ],
   },
   openGraph: {
     type: 'website',
