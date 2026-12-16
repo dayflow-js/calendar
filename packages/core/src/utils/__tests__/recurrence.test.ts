@@ -33,6 +33,42 @@ describe('event recurrence utilities', () => {
     });
   });
 
+  it.each([
+    // "Until Nov 1" as Google Calendar writes it: the end of that day in New York
+    ['America/New_York', '10:00', '20261102T045959Z', '2026-11-01'],
+    // UNTIL can also be the start of the last occurrence
+    ['Asia/Tokyo', '08:00', '20261031T230000Z', '2026-11-01'],
+    // Ends before that day's occurrence starts
+    ['Europe/London', '10:00', '20261102T000000Z', '2026-11-01'],
+  ])(
+    'ends a %s series at the UTC time in UNTIL',
+    (timeZone, time, until, lastDate) => {
+      const start = Temporal.PlainDateTime.from(
+        `2026-10-30T${time}`
+      ).toZonedDateTime(timeZone);
+      const event: Event = {
+        ...makeEvent({ recurrenceRule: `FREQ=DAILY;UNTIL=${until}` }),
+        start,
+        end: start.add({ hours: 1 }),
+      };
+
+      expect(parseEventRecurrence(event)?.end).toEqual({
+        type: 'on-date',
+        date: lastDate,
+      });
+      expect(
+        expandRecurringEvents(
+          [event],
+          new Date(2026, 9, 26),
+          new Date(2026, 10, 9),
+          timeZone
+        ).map(item =>
+          (item.start as Temporal.ZonedDateTime).toPlainDate().toString()
+        )
+      ).toEqual(['2026-10-30', '2026-10-31', '2026-11-01']);
+    }
+  );
+
   it('preserves RRULE fields that the default editor does not manage', () => {
     const recurrence = parseEventRecurrence(
       makeEvent({ recurrenceRule: 'FREQ=WEEKLY;BYDAY=MO,WE;COUNT=8' })
