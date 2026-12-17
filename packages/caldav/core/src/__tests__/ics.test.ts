@@ -161,6 +161,24 @@ describe('parseICalendar', () => {
     expect(vevent.description).toBe('Line 1\nLine 2');
   });
 
+  it('keeps an escaped backslash in front of n or N', () => {
+    const ical = VCAL_WRAPPER(
+      [
+        'BEGIN:VEVENT',
+        'UID:escape-2@test',
+        'SUMMARY:Notes in C:\\\\new',
+        'DESCRIPTION:C:\\\\Users\\\\Nina\\\\\\; \\\\\\,',
+        'DTSTART:20250101T100000Z',
+        'DTEND:20250101T110000Z',
+        'END:VEVENT',
+      ].join('\r\n')
+    );
+
+    const [vevent] = parseICalendar(ical);
+    expect(vevent.summary).toBe('Notes in C:\\new');
+    expect(vevent.description).toBe('C:\\Users\\Nina\\; \\,');
+  });
+
   it('unfolds long lines before parsing', () => {
     const longSummary = 'A'.repeat(60) + 'B'.repeat(60);
     const ical = VCAL_WRAPPER(

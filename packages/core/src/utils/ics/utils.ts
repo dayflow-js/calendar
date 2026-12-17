@@ -171,11 +171,10 @@ export function escapeICSValue(value: string): string {
 
 export function unescapeICSValue(value: string): string {
   if (!value) return '';
-  return value
-    .replaceAll('\\,', ',')
-    .replaceAll('\\;', ';')
-    .replaceAll(/\\[nN]/g, '\n')
-    .replaceAll('\\\\', '\\');
+  // One pass: in "C:\\new" the "\\" is an escaped backslash, not the start of "\n".
+  return value.replaceAll(/\\([\\;,nN])/g, (_, char: string) =>
+    char === 'n' || char === 'N' ? '\n' : char
+  );
 }
 
 export function foldLine(line: string): string {
