@@ -1,5 +1,7 @@
+import { Temporal } from 'temporal-polyfill';
+
 import type { Event } from '@/types';
-import { isPlainDate } from '@/utils/temporal';
+import { isPlainDate, isZonedDateTime } from '@/utils/temporal';
 import { temporalToVisualDate } from '@/utils/temporalTypeGuards';
 
 export type RecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
@@ -39,6 +41,32 @@ const toDateInputValue = (value: string): string => {
   return isoDate?.[1] ?? '';
 };
 
+/**
+ * Last calendar day of a series that ends at UNTIL. Timed series with a time
+ * zone write UNTIL in UTC (RFC 5545), so read it in the zone of the event: the
+ * end of Nov 1 in New York is already Nov 2 in UTC.
+ */
+const getUntilDate = (value: string, start: Event['start']): string => {
+  const date = toDateInputValue(value);
+  const utc = value.match(/^\d{8}T(\d{2})(\d{2})(\d{2})Z$/i);
+  if (!utc || !isZonedDateTime(start)) return date;
+
+  try {
+    const until = Temporal.Instant.from(
+      `${date}T${utc[1]}:${utc[2]}:${utc[3]}Z`
+    ).toZonedDateTimeISO(start.timeZoneId);
+    // The occurrence of that day only counts when it starts by then.
+    const isBeforeStart =
+      Temporal.PlainTime.compare(until.toPlainTime(), start.toPlainTime()) < 0;
+    return until
+      .toPlainDate()
+      .subtract({ days: isBeforeStart ? 1 : 0 })
+      .toString();
+  } catch {
+    return date;
+  }
+};
+
 const toRRuleDate = (value: string): string => value.replaceAll('-', '');
 
 export const getEventRecurrenceRule = (event: Event): string | null => {
@@ -71,7 +99,7 @@ export const parseEventRecurrence = (event: Event): EventRecurrence | null => {
     } else if (key === 'INTERVAL') {
       interval = clampPositiveInteger(Number(value), 1);
     } else if (key === 'UNTIL') {
-      const date = toDateInputValue(value);
+      const date = getUntilDate(value, event.start);
       if (date) end = { type: 'on-date', date };
     } else if (key === 'COUNT') {
       end = {
