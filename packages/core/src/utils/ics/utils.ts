@@ -2,8 +2,15 @@ import { Temporal } from 'temporal-polyfill';
 
 import { Event } from '@/types/event';
 import { extractConferenceFromDescription } from '@/utils/meetingUtils';
-import { getEventRecurrenceRule } from '@/utils/recurrence';
-import { isPlainDate, isPlainDateTime } from '@/utils/temporalTypeGuards';
+import {
+  getEventRecurrenceRule,
+  getRecurrenceInstanceKey,
+} from '@/utils/recurrence';
+import {
+  isPlainDate,
+  isPlainDateTime,
+  isZonedDateTime,
+} from '@/utils/temporalTypeGuards';
 import { generateUniKey } from '@/utils/utilityFunctions';
 
 import {
@@ -16,13 +23,69 @@ import {
   parseICSTextList,
   unescapeICSValue,
 } from './primitives';
-import { ICSVEvent, ICSImportOptions } from './types';
+import {
+  ICSDateParams,
+  ICSDateValue,
+  ICSImportOptions,
+  ICSVEvent,
+} from './types';
 
 export * from './primitives';
 
 // ============================================================================
 // Internal Logic
 // ============================================================================
+
+/** Reads back a key made by getRecurrenceInstanceKey, in the zone of `start`. */
+function fromRecurrenceInstanceKey(
+  key: string,
+  start: Event['start']
+): Temporal.PlainDate | Temporal.PlainDateTime | Temporal.ZonedDateTime | null {
+  try {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+      const date = Temporal.PlainDate.from(key);
+      if (isPlainDate(start)) return date;
+      // A DATE exception of a timed series: that day's occurrence.
+      return isZonedDateTime(start)
+        ? date.toZonedDateTime({
+            timeZone: start.timeZoneId,
+            plainTime: start.toPlainTime(),
+          })
+        : date.toPlainDateTime(start.toPlainTime());
+    }
+    if (/z$/i.test(key)) {
+      return Temporal.Instant.from(key).toZonedDateTimeISO(
+        isZonedDateTime(start) ? start.timeZoneId : 'UTC'
+      );
+    }
+    return Temporal.PlainDateTime.from(key);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * RFC 5545 wants UNTIL as the same value type as DTSTART, in UTC when DTSTART
+ * has a time zone. The repeat editor stores a date: write the start of that
+ * day's occurrence instead.
+ */
+function toExportRule(rule: string, event: Event): string {
+  const { start } = event;
+  if (event.allDay || isPlainDate(start)) return rule;
+  return rule.replace(
+    /(^|;)UNTIL=(\d{4})(\d{2})(\d{2})(?=;|$)/i,
+    (_, separator: string, year: string, month: string, day: string) => {
+      const date = Temporal.PlainDate.from(`${year}-${month}-${day}`);
+      const last = isZonedDateTime(start)
+        ? date.toZonedDateTime({
+            timeZone: start.timeZoneId,
+            plainTime: start.toPlainTime(),
+          })
+        : date.toPlainDateTime(start.toPlainTime());
+      return `${separator}UNTIL=${formatICSDate(last).value}`;
+    }
+  );
+}
 
 export function generateVEvent(event: Event): string[] {
   const lines: string[] = ['BEGIN:VEVENT'];
@@ -65,10 +128,40 @@ export function generateVEvent(event: Event): string[] {
     const cats = event.meta.categories.map(escapeICSValue).join(',');
     lines.push(formatProperty('CATEGORIES', cats));
   }
-  if (rule) lines.push(formatProperty('RRULE', rule));
+  const formatInstance = (key: string) => {
+    const instance = fromRecurrenceInstanceKey(key, event.start);
+    if (!instance) return null;
+    return event.allDay
+      ? formatICSDate(instance, true)
+      : formatTime(instance as Event['start']);
+  };
+  if (rule) {
+    lines.push(formatProperty('RRULE', toExportRule(rule, event)));
+    const exceptions = event.meta?.recurrenceExceptions;
+    for (const key of Array.isArray(exceptions) ? exceptions : []) {
+      const exdate = typeof key === 'string' ? formatInstance(key) : null;
+      if (exdate) {
+        lines.push(formatProperty('EXDATE', exdate.value, exdate.params));
+      }
+    }
+  }
+  const recurrenceId =
+    typeof event.meta?.recurrenceId === 'string'
+      ? formatInstance(event.meta.recurrenceId)
+      : null;
+  if (recurrenceId) {
+    lines.push(
+      formatProperty('RECURRENCE-ID', recurrenceId.value, recurrenceId.params)
+    );
+  }
   lines.push('END:VEVENT');
   return lines;
 }
+
+const toDateParams = (params: Record<string, string>): ICSDateParams => ({
+  value: params['VALUE'] as ICSDateParams['value'],
+  tzid: params['TZID'],
+});
 
 export function parseVEventLines(lines: string[]): ICSVEvent {
   const event: Partial<ICSVEvent> = {};
@@ -91,20 +184,36 @@ export function parseVEventLines(lines: string[]): ICSVEvent {
         break;
       case 'DTSTART':
         event.dtstart = value.trim();
-        event.dtstartParams = {
-          value: paramObj['VALUE'] as 'DATE' | 'DATE-TIME',
-          tzid: paramObj['TZID'],
-        };
+        event.dtstartParams = toDateParams(paramObj);
         break;
       case 'DTEND':
         event.dtend = value.trim();
-        event.dtendParams = {
-          value: paramObj['VALUE'] as 'DATE' | 'DATE-TIME',
-          tzid: paramObj['TZID'],
-        };
+        event.dtendParams = toDateParams(paramObj);
         break;
       case 'RRULE':
         event.rrule = value.trim();
+        break;
+      case 'EXDATE':
+        event.exdates = [
+          ...(event.exdates ?? []),
+          ...value
+            .split(',')
+            .map(item => item.trim())
+            .filter(Boolean)
+            .map(item => ({ value: item, params: toDateParams(paramObj) })),
+        ];
+        break;
+      case 'RECURRENCE-ID':
+        event.recurrenceId = {
+          value: value.trim(),
+          params: toDateParams(paramObj),
+        };
+        break;
+      case 'DURATION':
+        event.duration = value.trim();
+        break;
+      case 'STATUS':
+        event.status = value.trim().toUpperCase();
         break;
       case 'CATEGORIES':
         event.categories = [
@@ -121,6 +230,52 @@ export function parseVEventLines(lines: string[]): ICSVEvent {
   return event as ICSVEvent;
 }
 
+type ICSTemporal =
+  | Temporal.PlainDate
+  | Temporal.PlainDateTime
+  | Temporal.ZonedDateTime;
+
+/** DayFlow keeps dates as PlainDate and times as ZonedDateTime. */
+function toEventTemporal(
+  value: ICSTemporal,
+  timeZone: string
+): Temporal.PlainDate | Temporal.ZonedDateTime {
+  if (!isPlainDateTime(value)) return value;
+  try {
+    return value.toZonedDateTime(timeZone);
+  } catch {
+    return Temporal.ZonedDateTime.from({ ...value, timeZone });
+  }
+}
+
+/** The end of an event that has DURATION in place of DTEND. */
+function addICSDuration(start: ICSTemporal, duration: string): ICSTemporal {
+  try {
+    return start.add(Temporal.Duration.from(duration));
+  } catch {
+    // An all-day event with a time duration, or a malformed value.
+    return isPlainDate(start)
+      ? start.add({ days: 1 })
+      : start.add({ hours: 1 });
+  }
+}
+
+function toRecurrenceInstanceKey(
+  date: ICSDateValue,
+  defaultTimeZone: string
+): string | null {
+  try {
+    return getRecurrenceInstanceKey(
+      toEventTemporal(
+        parseICSDate(date.value, date.params, defaultTimeZone),
+        defaultTimeZone
+      )
+    );
+  } catch {
+    return null;
+  }
+}
+
 export function convertToDayFlowEvent(
   icsEvent: ICSVEvent,
   options: ICSImportOptions
@@ -132,62 +287,42 @@ export function convertToDayFlowEvent(
     defaultTimeZone,
   } = options;
   const id = generateNewIds ? `${idPrefix}${generateUniKey()}` : icsEvent.uid;
+  const tz = defaultTimeZone || Temporal.Now.timeZoneId();
   const startTemporal = parseICSDate(
     icsEvent.dtstart,
     icsEvent.dtstartParams,
     defaultTimeZone
   );
-  let endTemporal:
-    | Temporal.PlainDate
-    | Temporal.PlainDateTime
-    | Temporal.ZonedDateTime;
+  let endTemporal: ICSTemporal;
   if (icsEvent.dtend) {
     endTemporal = parseICSDate(
       icsEvent.dtend,
       icsEvent.dtendParams,
       defaultTimeZone
     );
+  } else if (icsEvent.duration) {
+    endTemporal = addICSDuration(startTemporal, icsEvent.duration);
   } else if (isPlainDate(startTemporal)) {
     endTemporal = startTemporal.add({ days: 1 });
   } else {
-    endTemporal = (startTemporal as Temporal.PlainDateTime).add({ hours: 1 });
+    endTemporal = startTemporal.add({ hours: 1 });
   }
   const allDay =
     icsEvent.dtstartParams?.value === 'DATE' || isPlainDate(startTemporal);
-  const tz = defaultTimeZone || Temporal.Now.timeZoneId();
-  let finalStart: Temporal.ZonedDateTime | Temporal.PlainDate;
-  let finalEnd: Temporal.ZonedDateTime | Temporal.PlainDate;
-  if (isPlainDate(startTemporal)) {
-    // All-day event: keep as PlainDate to preserve the all-day invariant
-    finalStart = startTemporal;
-  } else if (isPlainDateTime(startTemporal)) {
-    try {
-      finalStart = (startTemporal as Temporal.PlainDateTime).toZonedDateTime(
-        tz
-      );
-    } catch {
-      finalStart = Temporal.ZonedDateTime.from({
-        ...startTemporal,
-        timeZone: tz,
-      });
-    }
-  } else {
-    finalStart = startTemporal;
-  }
-  if (isPlainDate(endTemporal)) {
-    // RFC 5545: DTEND for all-day events is exclusive (the day after the last
-    // day). DayFlow uses inclusive end dates, so subtract 1 day.
-    // Keep as PlainDate to preserve the all-day invariant.
-    finalEnd = endTemporal.subtract({ days: 1 });
-  } else if (isPlainDateTime(endTemporal)) {
-    try {
-      finalEnd = (endTemporal as Temporal.PlainDateTime).toZonedDateTime(tz);
-    } catch {
-      finalEnd = Temporal.ZonedDateTime.from({ ...endTemporal, timeZone: tz });
-    }
-  } else {
-    finalEnd = endTemporal as Temporal.ZonedDateTime;
-  }
+  const start = toEventTemporal(startTemporal, tz);
+  // RFC 5545: DTEND for all-day events is exclusive (the day after the last
+  // day). DayFlow uses inclusive end dates, so subtract 1 day.
+  const end = isPlainDate(endTemporal)
+    ? endTemporal.subtract({ days: 1 })
+    : toEventTemporal(endTemporal, tz);
+  const recurrenceExceptions = icsEvent.rrule
+    ? (icsEvent.exdates ?? [])
+        .map(date => toRecurrenceInstanceKey(date, tz))
+        .filter((key): key is string => key !== null)
+    : [];
+  const recurrenceId = icsEvent.recurrenceId
+    ? toRecurrenceInstanceKey(icsEvent.recurrenceId, tz)
+    : null;
   const conference = extractConferenceFromDescription(icsEvent.description);
   return {
     id,
@@ -195,8 +330,8 @@ export function convertToDayFlowEvent(
     title: icsEvent.summary || '(No Title)',
     description: icsEvent.description,
     ...(conference ? { conference } : {}),
-    start: finalStart,
-    end: finalEnd,
+    start,
+    end,
     allDay,
     meta: {
       location: icsEvent.location,
@@ -205,6 +340,8 @@ export function convertToDayFlowEvent(
       ...(icsEvent.rrule
         ? { recurring: true, recurrenceRule: icsEvent.rrule }
         : {}),
+      ...(recurrenceExceptions.length > 0 ? { recurrenceExceptions } : {}),
+      ...(recurrenceId ? { recurrenceId } : {}),
     },
   };
 }

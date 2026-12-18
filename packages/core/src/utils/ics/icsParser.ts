@@ -5,9 +5,34 @@
  * Supports standard RFC 5545 VEVENT components.
  */
 
+import { Event } from '@/types/event';
+
 import { extractVEvents, unfoldICSLines } from './primitives';
 import { ICSImportOptions, ICSImportResult } from './types';
 import { parseVEventLines, convertToDayFlowEvent } from './utils';
+
+const addRecurrenceExceptions = (
+  event: Event,
+  cancelledOccurrences: Map<string, string[]>
+): Event => {
+  const uid = event.meta?.originalUid;
+  const cancelled =
+    typeof uid === 'string' && event.meta?.recurrenceRule
+      ? cancelledOccurrences.get(uid)
+      : undefined;
+  if (!cancelled) return event;
+
+  const exceptions = Array.isArray(event.meta?.recurrenceExceptions)
+    ? (event.meta.recurrenceExceptions as string[])
+    : [];
+  return {
+    ...event,
+    meta: {
+      ...event.meta,
+      recurrenceExceptions: [...new Set([...exceptions, ...cancelled])],
+    },
+  };
+};
 
 /**
  * Main function to parse ICS content string
@@ -36,11 +61,23 @@ export function parseICS(
     const vevents = extractVEvents(lines);
     result.totalParsed = vevents.length;
 
-    // 3. Parse each VEVENT
+    // 3. Parse each VEVENT. Cancelled events are left out; a cancelled
+    // occurrence of a series is removed from the series instead.
+    const cancelledOccurrences = new Map<string, string[]>();
     vevents.forEach((veventLines, index) => {
       try {
         const icsEvent = parseVEventLines(veventLines);
         const dayflowEvent = convertToDayFlowEvent(icsEvent, options);
+        if (icsEvent.status === 'CANCELLED') {
+          const recurrenceId = dayflowEvent.meta?.recurrenceId;
+          if (typeof recurrenceId === 'string') {
+            cancelledOccurrences.set(icsEvent.uid, [
+              ...(cancelledOccurrences.get(icsEvent.uid) ?? []),
+              recurrenceId,
+            ]);
+          }
+          return;
+        }
         result.events.push(dayflowEvent);
       } catch (e: unknown) {
         result.errors.push({
@@ -50,6 +87,10 @@ export function parseICS(
         });
       }
     });
+
+    result.events = result.events.map(event =>
+      addRecurrenceExceptions(event, cancelledOccurrences)
+    );
 
     result.success = result.errors.length === 0;
     result.totalImported = result.events.length;
