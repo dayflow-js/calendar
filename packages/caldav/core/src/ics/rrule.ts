@@ -1,3 +1,4 @@
+import { iterateRecurrenceDates } from '@dayflow/core';
 import { Temporal } from 'temporal-polyfill';
 
 // ─── RRULE parsing ────────────────────────────────────────────────────────────
@@ -106,40 +107,6 @@ export function parseRRule(rrule: string): ParsedRRule | null {
 
 // ─── RRULE expansion ──────────────────────────────────────────────────────────
 
-const MAX_OCCURRENCES = 500;
-
-function isWeeklyByDayOccurrence(
-  current: Temporal.PlainDate,
-  startDate: Temporal.PlainDate,
-  rule: ParsedRRule
-): boolean {
-  if (!rule.byDay?.includes(current.dayOfWeek)) return false;
-  if (Temporal.PlainDate.compare(current, startDate) < 0) return false;
-
-  const daysSinceStart = startDate.until(current, { largestUnit: 'day' }).days;
-  const weeksSinceStart = Math.floor(daysSinceStart / 7);
-  return weeksSinceStart % rule.interval === 0;
-}
-
-/** Advance a PlainDate by the recurrence interval. */
-function advance(
-  date: Temporal.PlainDate,
-  rule: ParsedRRule
-): Temporal.PlainDate {
-  switch (rule.freq) {
-    case 'DAILY':
-      return date.add({ days: rule.interval });
-    case 'WEEKLY':
-      return date.add({ weeks: rule.interval });
-    case 'MONTHLY':
-      return date.add({ months: rule.interval });
-    case 'YEARLY':
-      return date.add({ years: rule.interval });
-    default:
-      return date;
-  }
-}
-
 /**
  * Shift `dtstart` to a given `targetDate`, preserving the original time and timezone.
  *
@@ -215,13 +182,11 @@ function isWithinRange(
 /**
  * Expand a recurring event into occurrence dates within a range.
  *
- * Supports:
- *   FREQ=DAILY|WEEKLY|MONTHLY|YEARLY with INTERVAL
- *   BYDAY for WEEKLY (e.g. MO,WE,FR)
- *   UNTIL and COUNT termination
- *
- * Does not support BYHOUR, BYMINUTE, BYSETPOS, or negative BYDAY offsets.
- * These cases occur infrequently and are deferred to a future dedicated library.
+ * Uses the recurrence engine of @dayflow/core: FREQ=DAILY|WEEKLY|MONTHLY|YEARLY
+ * with INTERVAL, COUNT, UNTIL, BYDAY (including ordinals such as 3TH or -1FR),
+ * BYMONTHDAY, BYMONTH, BYSETPOS and WKST. Every occurrence keeps the time of
+ * DTSTART; BYHOUR, BYMINUTE and BYSECOND are ignored. DTSTART is only an
+ * occurrence when it matches the rule.
  *
  * @param rrule      Raw RRULE string from iCal (e.g. "FREQ=WEEKLY;BYDAY=MO,WE,FR")
  * @param dtstart    Event start date (PlainDate for all-day, PlainDateTime/ZonedDateTime for timed)
@@ -239,9 +204,6 @@ export function expandRRule(
   const parsed = parseRRule(rrule);
   if (!parsed) return [];
 
-  // Normalise dtstart to a PlainDate for iteration logic
-  const startDate = toPlainDate(dtstart);
-
   const results: Array<
     Temporal.PlainDate | Temporal.PlainDateTime | Temporal.ZonedDateTime
   > = [];
@@ -252,45 +214,24 @@ export function expandRRule(
       .map(value => (value as Temporal.PlainDate).toString())
   );
   const seen = new Set<string>();
-  let occurrenceCount = 0;
-  let iterCount = 0;
 
-  let current = startDate;
-  const shouldScanByDay = parsed.freq === 'WEEKLY' && parsed.byDay;
+  for (const date of iterateRecurrenceDates(rrule, dtstart, {
+    includeStart: false,
+    from: rangeStart,
+  })) {
+    if (Temporal.PlainDate.compare(date, rangeEnd) >= 0) break;
+    if (Temporal.PlainDate.compare(date, rangeStart) < 0) continue;
 
-  while (iterCount++ < MAX_OCCURRENCES * 10) {
-    // Termination: exceeded UNTIL or COUNT
-    if (parsed.until && Temporal.PlainDate.compare(current, parsed.until) > 0)
-      break;
-    if (parsed.count && occurrenceCount >= parsed.count) break;
-    // Termination: exceeded range end
-    if (Temporal.PlainDate.compare(current, rangeEnd) >= 0) break;
-
-    // Check if current date matches the recurrence pattern
-    const isOccurrence = shouldScanByDay
-      ? isWeeklyByDayOccurrence(current, startDate, parsed)
-      : Temporal.PlainDate.compare(current, startDate) >= 0;
-
-    if (isOccurrence) {
-      occurrenceCount++;
-      // Only include occurrences within the requested range
-      if (Temporal.PlainDate.compare(current, rangeStart) >= 0) {
-        // Reconstruct occurrence with the same time/timezone as dtstart
-        const shifted = shiftDate(dtstart, current);
-        const key = recurrenceKey(shifted);
-        const dayKey = toPlainDate(shifted).toString();
-        if (!excluded.has(key) && !excludedDays.has(dayKey) && !seen.has(key)) {
-          results.push(shifted);
-          seen.add(key);
-        }
-      }
-    }
-
-    // Advance to the next candidate date
-    if (shouldScanByDay) {
-      current = current.add({ days: 1 });
-    } else {
-      current = advance(current, parsed);
+    // Reconstruct occurrence with the same time/timezone as dtstart
+    const shifted = shiftDate(dtstart, date);
+    const key = recurrenceKey(shifted);
+    if (
+      !excluded.has(key) &&
+      !excludedDays.has(date.toString()) &&
+      !seen.has(key)
+    ) {
+      results.push(shifted);
+      seen.add(key);
     }
   }
 

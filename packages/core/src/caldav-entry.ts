@@ -19,3 +19,4 @@ export type {
 } from './types/event';
 export { createEventConference } from './utils/meetingUtils';
 export * from './utils/ics/primitives';
+export * from './utils/recurrenceDates';

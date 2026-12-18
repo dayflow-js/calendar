@@ -22,6 +22,7 @@ import {
 } from '@/components/weekView/util';
 import { defaultDragConfig } from '@/core/config';
 import { useCalendarDrop } from '@/hooks/useCalendarDrop';
+import { useExpandedEvents } from '@/hooks/useExpandedEvents';
 import { useWeekViewSwipe } from '@/hooks/useWeekViewSwipe';
 import { useResponsiveMonthConfig } from '@/hooks/virtualScroll';
 import { useLocale } from '@/locale';
@@ -195,9 +196,21 @@ const WeekView = ({
   const appTimeZone = app.timeZone;
 
   //CalendarEvents for the current week (or custom range)
+  const displayEnd = useMemo(() => {
+    const end = new Date(displayStart);
+    end.setDate(end.getDate() + displayDays);
+    return end;
+  }, [displayStart, displayDays]);
+  const displayEvents = useExpandedEvents(
+    events,
+    displayStart,
+    displayEnd,
+    appTimeZone
+  );
   const currentWeekEvents = useMemo(
-    () => filterWeekEvents(events, displayStart, displayDays, appTimeZone),
-    [events, displayStart, displayDays, appTimeZone]
+    () =>
+      filterWeekEvents(displayEvents, displayStart, displayDays, appTimeZone),
+    [displayEvents, displayStart, displayDays, appTimeZone]
   );
 
   // Sync highlighted event from app state
