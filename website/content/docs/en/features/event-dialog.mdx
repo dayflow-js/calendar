@@ -19,7 +19,7 @@ The default floating detail panel and modal dialog include the same repeat edito
 - **Custom** opens a focused dialog where you can choose the frequency, interval, and—when using a weekly rule—one or more weekdays.
 - **End Repeat** can be Never, On Date, or After a number of occurrences.
 
-Repeat settings are stored on the event as `meta.recurring` and `meta.recurrenceRule`. The Month view expands supported rules into visible occurrences and sorts timed events by their start time in the calendar's configured timezone. Editing or deleting a generated occurrence currently targets the whole series; editing a single occurrence is not yet supported.
+Repeat settings are stored on the event as `meta.recurring` and `meta.recurrenceRule`. Every view expands supported rules into visible occurrences and sorts timed events by their start time in the calendar's configured timezone. Editing or deleting a generated occurrence currently targets the whole series; editing a single occurrence is not yet supported.
 
 ```tsx
 import { Temporal } from 'temporal-polyfill';

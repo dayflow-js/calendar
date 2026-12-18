@@ -880,13 +880,17 @@ const event: Event = {
 
 Das eingebaute Termindetail-Panel und der Dialog lesen und schreiben Wiederholungseinstellungen über `event.meta`. Setzen Sie `recurring: true` und geben Sie eine `recurrenceRule` im RRULE-Stil an:
 
-| Regelteil  | Bedeutung                                                            | Beispiel         |
-| :--------- | :------------------------------------------------------------------- | :--------------- |
-| `FREQ`     | Erforderliche Häufigkeit: `DAILY`, `WEEKLY`, `MONTHLY` oder `YEARLY` | `FREQ=WEEKLY`    |
-| `INTERVAL` | Wiederholung alle N Häufigkeitseinheiten; Standardwert ist `1`       | `INTERVAL=2`     |
-| `BYDAY`    | Wochentage für eine benutzerdefinierte wöchentliche Regel            | `BYDAY=MO,WE,FR` |
-| `UNTIL`    | Einschließlich geltendes Enddatum im Format `YYYYMMDD`               | `UNTIL=20261231` |
-| `COUNT`    | Maximale Anzahl der Vorkommen einschließlich des Serienbeginns       | `COUNT=10`       |
+| Regelteil    | Bedeutung                                                                                                                                    | Beispiel         |
+| :----------- | :------------------------------------------------------------------------------------------------------------------------------------------- | :--------------- |
+| `FREQ`       | Erforderliche Häufigkeit: `DAILY`, `WEEKLY`, `MONTHLY` oder `YEARLY`                                                                         | `FREQ=WEEKLY`    |
+| `INTERVAL`   | Wiederholung alle N Häufigkeitseinheiten; Standardwert ist `1`                                                                               | `INTERVAL=2`     |
+| `BYDAY`      | Wochentage; in monatlichen und jährlichen Regeln wählt eine Zahl einen davon, z. B. `3TH` (dritter Donnerstag) oder `-1FR` (letzter Freitag) | `BYDAY=MO,WE,FR` |
+| `BYMONTHDAY` | Tage des Monats; negative Werte zählen vom Monatsende                                                                                        | `BYMONTHDAY=-1`  |
+| `BYMONTH`    | Monate des Jahres                                                                                                                            | `BYMONTH=11`     |
+| `BYSETPOS`   | Wählt aus den passenden Tagen eines Zeitraums, z. B. den letzten Werktag                                                                     | `BYSETPOS=-1`    |
+| `WKST`       | Erster Wochentag für `INTERVAL` in wöchentlichen Regeln; Standardwert ist `MO`                                                               | `WKST=SU`        |
+| `UNTIL`      | Einschließlich geltendes Enddatum im Format `YYYYMMDD`                                                                                       | `UNTIL=20261231` |
+| `COUNT`      | Maximale Anzahl der Vorkommen einschließlich des Serienbeginns                                                                               | `COUNT=10`       |
 
 ```tsx
 const recurringEvent: Event = {
@@ -901,7 +905,7 @@ const recurringEvent: Event = {
 };
 ```
 
-Die Monatsansicht erweitert diese Regeln innerhalb ihres sichtbaren Bereichs. Generierte Vorkommen dienen nur der Darstellung und behalten die Verknüpfung zum Haupttermin der Serie, daher wirken sich Bearbeitungen und Löschungen derzeit auf die gesamte Serie aus. Nicht unterstützte RRULE-Bestandteile bleiben erhalten, soweit der eingebaute Editor dies ermöglicht; für die Erweiterung in der Monatsansicht werden jedoch nur die oben aufgeführten Bestandteile berücksichtigt. Der eingebaute Editor kann einzelne Vorkommen noch nicht ändern oder löschen, aber aus `.ics` importierte Serien behalten ihre Ausnahmen. `meta.recurrenceExceptions` listet die aus der Serie entfernten Vorkommen (`EXDATE`). Ein Termin, der ein Vorkommen ersetzt (`RECURRENCE-ID`), hat dieselbe `meta.originalUid` wie die Serie und dieses Vorkommen in `meta.recurrenceId`. Beide bezeichnen ein Vorkommen über seinen ursprünglichen Beginn: `YYYY-MM-DD` bei ganztägigen Serien, ein UTC-Zeitpunkt wie `2026-01-12T14:00:00Z` bei Serien mit Uhrzeit.
+Jede Ansicht erweitert diese Regeln innerhalb ihres sichtbaren Bereichs; jedes Vorkommen beginnt zur Uhrzeit des Serienbeginns. Generierte Vorkommen dienen nur der Darstellung und behalten die Verknüpfung zum Haupttermin der Serie, daher wirken sich Bearbeitungen und Löschungen derzeit auf die gesamte Serie aus. Nicht unterstützte RRULE-Bestandteile bleiben erhalten, soweit der eingebaute Editor dies ermöglicht; für die Erweiterung werden jedoch nur die oben aufgeführten Bestandteile berücksichtigt. Der eingebaute Editor kann einzelne Vorkommen noch nicht ändern oder löschen, aber aus `.ics` importierte Serien behalten ihre Ausnahmen. `meta.recurrenceExceptions` listet die aus der Serie entfernten Vorkommen (`EXDATE`). Ein Termin, der ein Vorkommen ersetzt (`RECURRENCE-ID`), hat dieselbe `meta.originalUid` wie die Serie und dieses Vorkommen in `meta.recurrenceId`. Beide bezeichnen ein Vorkommen über seinen ursprünglichen Beginn: `YYYY-MM-DD` bei ganztägigen Serien, ein UTC-Zeitpunkt wie `2026-01-12T14:00:00Z` bei Serien mit Uhrzeit.
 
 ## Bewährte Vorgehensweisen
 

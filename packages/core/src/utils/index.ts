@@ -75,3 +75,8 @@ export * from './allDaySort';
 export * from './crossRegionDrag';
 export * from './timeZoneUtils';
 export * from './calendarApp';
+export {
+  getRecurrenceUntilDate,
+  iterateRecurrenceDates,
+  type RecurrenceDateOptions,
+} from './recurrenceDates';

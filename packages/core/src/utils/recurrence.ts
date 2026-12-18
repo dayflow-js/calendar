@@ -1,6 +1,10 @@
 import { Temporal } from 'temporal-polyfill';
 
 import type { Event } from '@/types';
+import {
+  getRecurrenceUntilDate,
+  iterateRecurrenceDates,
+} from '@/utils/recurrenceDates';
 import { isPlainDate, isZonedDateTime } from '@/utils/temporal';
 import { temporalToVisualDate } from '@/utils/temporalTypeGuards';
 
@@ -41,31 +45,8 @@ const toDateInputValue = (value: string): string => {
   return isoDate?.[1] ?? '';
 };
 
-/**
- * Last calendar day of a series that ends at UNTIL. Timed series with a time
- * zone write UNTIL in UTC (RFC 5545), so read it in the zone of the event: the
- * end of Nov 1 in New York is already Nov 2 in UTC.
- */
-const getUntilDate = (value: string, start: Event['start']): string => {
-  const date = toDateInputValue(value);
-  const utc = value.match(/^\d{8}T(\d{2})(\d{2})(\d{2})Z$/i);
-  if (!utc || !isZonedDateTime(start)) return date;
-
-  try {
-    const until = Temporal.Instant.from(
-      `${date}T${utc[1]}:${utc[2]}:${utc[3]}Z`
-    ).toZonedDateTimeISO(start.timeZoneId);
-    // The occurrence of that day only counts when it starts by then.
-    const isBeforeStart =
-      Temporal.PlainTime.compare(until.toPlainTime(), start.toPlainTime()) < 0;
-    return until
-      .toPlainDate()
-      .subtract({ days: isBeforeStart ? 1 : 0 })
-      .toString();
-  } catch {
-    return date;
-  }
-};
+const getUntilDate = (value: string, start: Event['start']): string =>
+  getRecurrenceUntilDate(value, start)?.toString() ?? toDateInputValue(value);
 
 const toRRuleDate = (value: string): string => value.replaceAll('-', '');
 
@@ -204,71 +185,11 @@ const isSkippedOccurrence = (occurrence: Event, skipped: Set<string>) =>
     // An EXDATE written as a DATE removes that day's occurrence.
     skipped.has(getPlainDate(occurrence.start).toString()));
 
-const getRecurrenceDuration = (
-  frequency: RecurrenceFrequency,
-  amount: number
-) => {
-  switch (frequency) {
-    case 'DAILY':
-      return { days: amount };
-    case 'WEEKLY':
-      return { weeks: amount };
-    case 'MONTHLY':
-      return { months: amount };
-    case 'YEARLY':
-      return { years: amount };
-    default:
-      return { days: amount };
-  }
-};
-
-const addRecurrenceDuration = (
-  value: EventTemporal,
-  frequency: RecurrenceFrequency,
-  amount: number,
-  overflow: 'constrain' | 'reject' = 'reject'
-): EventTemporal =>
-  value.add(getRecurrenceDuration(frequency, amount), {
-    overflow,
-  }) as EventTemporal;
-
 // Completion is stored on the series master and only applies to its own date.
 const getOccurrenceTask = (event: Event): Event['task'] =>
   event.task?.completed
     ? { ...event.task, completed: false, completedAt: undefined }
     : event.task;
-
-const createOccurrence = (
-  event: Event,
-  recurrence: EventRecurrence,
-  occurrenceIndex: number
-): Event | null => {
-  if (occurrenceIndex === 0) return event;
-
-  const amount = occurrenceIndex * recurrence.interval;
-  try {
-    const start = addRecurrenceDuration(
-      event.start,
-      recurrence.frequency,
-      amount
-    );
-    const end = addRecurrenceDuration(event.end, recurrence.frequency, amount);
-    const recurrenceKey = getPlainDate(start).toString();
-
-    return {
-      ...event,
-      id: `${event.id}::repeat-${recurrenceKey}`,
-      start,
-      end,
-      task: getOccurrenceTask(event),
-      _recurrenceMasterId: event.id,
-      _recurrenceKey: recurrenceKey,
-    };
-  } catch {
-    // RRULE skips invalid calendar dates (for example, the 31st in April).
-    return null;
-  }
-};
 
 const createDayShiftedOccurrence = (event: Event, dayOffset: number): Event => {
   if (dayOffset === 0) return event;
@@ -287,33 +208,14 @@ const createDayShiftedOccurrence = (event: Event, dayOffset: number): Event => {
   };
 };
 
-const WEEKDAY_NUMBER_BY_CODE: Record<string, number> = {
-  MO: 1,
-  TU: 2,
-  WE: 3,
-  TH: 4,
-  FR: 5,
-  SA: 6,
-  SU: 7,
-};
-
-const getWeeklyByDayNumbers = (recurrence: EventRecurrence): number[] => {
-  const byDay = recurrence.extraParts.find(part =>
-    part.toUpperCase().startsWith('BYDAY=')
-  );
-  if (!byDay) return [];
-
-  return [
-    ...new Set(
-      byDay
-        .slice(byDay.indexOf('=') + 1)
-        .toUpperCase()
-        .split(',')
-        .map(code => WEEKDAY_NUMBER_BY_CODE[code])
-        .filter((day): day is number => day !== undefined)
-    ),
-  ].toSorted((a, b) => a - b);
-};
+// View ranges are "visual" Dates: their local fields are the wall-clock time
+// in the calendar's time zone.
+const toVisualPlainDate = (date: Date) =>
+  Temporal.PlainDate.from({
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+  });
 
 /**
  * Expand recurrence masters into render-only occurrences for a bounded range.
@@ -330,122 +232,38 @@ export const expandRecurringEvents = (
   const replaced = getReplacedOccurrences(events);
 
   for (const event of events) {
-    const recurrence = parseEventRecurrence(event);
-    if (!recurrence) {
+    const rule = getEventRecurrenceRule(event);
+    if (!rule || !parseEventRecurrence(event)) {
       expanded.push(event);
       continue;
     }
     const skipped = getSkippedOccurrences(event, replaced);
+    const masterDate = getPlainDate(event.start);
+    // Occurrences that start before the range may still reach into it.
+    const lengthInDays = masterDate.until(getPlainDate(event.end), {
+      largestUnit: 'days',
+    }).days;
+    const from = toVisualPlainDate(rangeStart).subtract({
+      days: Math.max(0, lengthInDays) + 2,
+    });
 
-    const maxOccurrences =
-      recurrence.end.type === 'after'
-        ? recurrence.end.occurrences
-        : Number.POSITIVE_INFINITY;
-    const until =
-      recurrence.end.type === 'on-date' ? recurrence.end.date : null;
-    let validOccurrenceCount = 0;
-
-    const weeklyDays =
-      recurrence.frequency === 'WEEKLY'
-        ? getWeeklyByDayNumbers(recurrence)
-        : [];
-    if (weeklyDays.length > 0) {
-      const masterDay = getPlainDate(event.start).dayOfWeek;
-      let reachedEnd = false;
-
-      for (let cycle = 0; cycle < 10000 && !reachedEnd; cycle++) {
-        const dayOffsets =
-          cycle === 0
-            ? [
-                0,
-                ...weeklyDays
-                  .map(day => day - masterDay)
-                  .filter(offset => offset > 0),
-              ]
-            : weeklyDays.map(
-                day => cycle * recurrence.interval * 7 + day - masterDay
-              );
-
-        for (const dayOffset of [...new Set(dayOffsets)].toSorted(
-          (a, b) => a - b
-        )) {
-          if (validOccurrenceCount >= maxOccurrences) {
-            reachedEnd = true;
-            break;
-          }
-
-          const occurrence = createDayShiftedOccurrence(event, dayOffset);
-          const occurrenceDate = getPlainDate(occurrence.start).toString();
-          const occurrenceStart = temporalToVisualDate(
-            occurrence.start,
-            timeZone
-          ).getTime();
-
-          if (until && occurrenceDate > until) {
-            reachedEnd = true;
-            break;
-          }
-          if (occurrenceStart > rangeEnd.getTime()) {
-            reachedEnd = true;
-            break;
-          }
-
-          // Skipped occurrences still count toward COUNT (RFC 5545).
-          validOccurrenceCount++;
-          if (isSkippedOccurrence(occurrence, skipped)) continue;
-          const occurrenceEnd = temporalToVisualDate(
-            occurrence.end,
-            timeZone
-          ).getTime();
-          if (
-            occurrenceEnd >= rangeStart.getTime() &&
-            occurrenceStart <= rangeEnd.getTime()
-          ) {
-            expanded.push(occurrence);
-          }
-        }
-      }
-      continue;
-    }
-
-    for (let index = 0; index < 10000; index++) {
-      if (validOccurrenceCount >= maxOccurrences) break;
-      const approximateStart = addRecurrenceDuration(
-        event.start,
-        recurrence.frequency,
-        index * recurrence.interval,
-        'constrain'
+    for (const date of iterateRecurrenceDates(rule, event.start, { from })) {
+      const occurrence = createDayShiftedOccurrence(
+        event,
+        masterDate.until(date, { largestUnit: 'days' }).days
       );
-      const approximateDate = getPlainDate(approximateStart).toString();
-
-      if (until && approximateDate > until) break;
-      if (
-        temporalToVisualDate(approximateStart, timeZone).getTime() >
-        rangeEnd.getTime()
-      ) {
-        break;
-      }
-
-      const occurrence = createOccurrence(event, recurrence, index);
-      if (!occurrence) continue;
-      validOccurrenceCount++;
-      if (isSkippedOccurrence(occurrence, skipped)) continue;
-
       const occurrenceStart = temporalToVisualDate(
         occurrence.start,
         timeZone
       ).getTime();
+      if (occurrenceStart > rangeEnd.getTime()) break;
+      if (isSkippedOccurrence(occurrence, skipped)) continue;
+
       const occurrenceEnd = temporalToVisualDate(
         occurrence.end,
         timeZone
       ).getTime();
-
-      if (
-        occurrenceEnd >= rangeStart.getTime() &&
-        occurrenceStart <= rangeEnd.getTime()
-      ) {
-        expanded.push(occurrence);
-      }
+      if (occurrenceEnd >= rangeStart.getTime()) expanded.push(occurrence);
     }
   }
 

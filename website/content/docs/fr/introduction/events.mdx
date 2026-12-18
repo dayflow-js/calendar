@@ -880,13 +880,17 @@ const event: Event = {
 
 Le panneau de détail et la boîte de dialogue intégrés lisent et écrivent les paramètres de répétition via `event.meta`. Définissez `recurring: true` et fournissez une `recurrenceRule` au format RRULE :
 
-| Partie de la règle | Signification                                                              | Exemple          |
-| :----------------- | :------------------------------------------------------------------------- | :--------------- |
-| `FREQ`             | Fréquence obligatoire : `DAILY`, `WEEKLY`, `MONTHLY` ou `YEARLY`           | `FREQ=WEEKLY`    |
-| `INTERVAL`         | Répétition toutes les N unités de fréquence ; la valeur par défaut est `1` | `INTERVAL=2`     |
-| `BYDAY`            | Jours de la semaine pour une règle hebdomadaire personnalisée              | `BYDAY=MO,WE,FR` |
-| `UNTIL`            | Date de fin incluse au format `YYYYMMDD`                                   | `UNTIL=20261231` |
-| `COUNT`            | Nombre maximal d'occurrences, y compris le début de la série               | `COUNT=10`       |
+| Partie de la règle | Signification                                                                                                                                      | Exemple          |
+| :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------- |
+| `FREQ`             | Fréquence obligatoire : `DAILY`, `WEEKLY`, `MONTHLY` ou `YEARLY`                                                                                   | `FREQ=WEEKLY`    |
+| `INTERVAL`         | Répétition toutes les N unités de fréquence ; la valeur par défaut est `1`                                                                         | `INTERVAL=2`     |
+| `BYDAY`            | Jours de la semaine ; dans les règles mensuelles et annuelles, un nombre en choisit un, comme `3TH` (troisième jeudi) ou `-1FR` (dernier vendredi) | `BYDAY=MO,WE,FR` |
+| `BYMONTHDAY`       | Jours du mois ; les valeurs négatives comptent depuis la fin                                                                                       | `BYMONTHDAY=-1`  |
+| `BYMONTH`          | Mois de l'année                                                                                                                                    | `BYMONTH=11`     |
+| `BYSETPOS`         | Choisit parmi les jours retenus d'une période, comme le dernier jour ouvré                                                                         | `BYSETPOS=-1`    |
+| `WKST`             | Premier jour de la semaine pour `INTERVAL` dans les règles hebdomadaires ; la valeur par défaut est `MO`                                           | `WKST=SU`        |
+| `UNTIL`            | Date de fin incluse au format `YYYYMMDD`                                                                                                           | `UNTIL=20261231` |
+| `COUNT`            | Nombre maximal d'occurrences, y compris le début de la série                                                                                       | `COUNT=10`       |
 
 ```tsx
 const recurringEvent: Event = {
@@ -901,7 +905,7 @@ const recurringEvent: Event = {
 };
 ```
 
-La vue Mois développe ces règles dans son intervalle visible. Les occurrences générées servent uniquement à l'affichage et conservent un lien avec l'événement principal de la série ; les modifications et suppressions s'appliquent donc actuellement à toute la série. Les parties RRULE non prises en charge sont conservées lorsque l'éditeur intégré le permet, mais seules les parties indiquées ci-dessus influencent le développement dans la vue Mois. L'éditeur intégré ne peut pas encore modifier ou supprimer une seule occurrence, mais les séries importées depuis un fichier `.ics` conservent leurs exceptions. `meta.recurrenceExceptions` liste les occurrences retirées de la série (`EXDATE`). Un événement qui remplace une occurrence (`RECURRENCE-ID`) a le même `meta.originalUid` que la série et cette occurrence dans `meta.recurrenceId`. Les deux désignent une occurrence par son début d'origine : `YYYY-MM-DD` pour une série sur la journée entière, un instant UTC comme `2026-01-12T14:00:00Z` pour une série avec heure.
+Toutes les vues développent ces règles dans leur intervalle visible ; chaque occurrence commence à l'heure du début de la série. Les occurrences générées servent uniquement à l'affichage et conservent un lien avec l'événement principal de la série ; les modifications et suppressions s'appliquent donc actuellement à toute la série. Les parties RRULE non prises en charge sont conservées lorsque l'éditeur intégré le permet, mais seules les parties indiquées ci-dessus influencent le développement. L'éditeur intégré ne peut pas encore modifier ou supprimer une seule occurrence, mais les séries importées depuis un fichier `.ics` conservent leurs exceptions. `meta.recurrenceExceptions` liste les occurrences retirées de la série (`EXDATE`). Un événement qui remplace une occurrence (`RECURRENCE-ID`) a le même `meta.originalUid` que la série et cette occurrence dans `meta.recurrenceId`. Les deux désignent une occurrence par son début d'origine : `YYYY-MM-DD` pour une série sur la journée entière, un instant UTC comme `2026-01-12T14:00:00Z` pour une série avec heure.
 
 ## Bonnes pratiques
 

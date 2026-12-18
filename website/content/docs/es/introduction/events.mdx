@@ -880,13 +880,17 @@ const event: Event = {
 
 El panel de detalle y el diálogo integrados leen y escriben la configuración de repetición mediante `event.meta`. Establece `recurring: true` y proporciona una `recurrenceRule` con formato RRULE:
 
-| Parte de la regla | Significado                                                           | Ejemplo          |
-| :---------------- | :-------------------------------------------------------------------- | :--------------- |
-| `FREQ`            | Frecuencia obligatoria: `DAILY`, `WEEKLY`, `MONTHLY` o `YEARLY`       | `FREQ=WEEKLY`    |
-| `INTERVAL`        | Repetir cada N unidades de frecuencia; el valor predeterminado es `1` | `INTERVAL=2`     |
-| `BYDAY`           | Días de la semana para una regla semanal personalizada                | `BYDAY=MO,WE,FR` |
-| `UNTIL`           | Fecha final inclusiva con formato `YYYYMMDD`                          | `UNTIL=20261231` |
-| `COUNT`           | Número máximo de repeticiones, incluido el inicio de la serie         | `COUNT=10`       |
+| Parte de la regla | Significado                                                                                                                | Ejemplo          |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------- | :--------------- |
+| `FREQ`            | Frecuencia obligatoria: `DAILY`, `WEEKLY`, `MONTHLY` o `YEARLY`                                                            | `FREQ=WEEKLY`    |
+| `INTERVAL`        | Repetir cada N unidades de frecuencia; el valor predeterminado es `1`                                                      | `INTERVAL=2`     |
+| `BYDAY`           | Días de la semana; en reglas mensuales y anuales un número elige uno, como `3TH` (tercer jueves) o `-1FR` (último viernes) | `BYDAY=MO,WE,FR` |
+| `BYMONTHDAY`      | Días del mes; los valores negativos cuentan desde el final                                                                 | `BYMONTHDAY=-1`  |
+| `BYMONTH`         | Meses del año                                                                                                              | `BYMONTH=11`     |
+| `BYSETPOS`        | Elige entre los días que coinciden en un periodo, como el último día laborable                                             | `BYSETPOS=-1`    |
+| `WKST`            | Primer día de la semana para `INTERVAL` en reglas semanales; el valor predeterminado es `MO`                               | `WKST=SU`        |
+| `UNTIL`           | Fecha final inclusiva con formato `YYYYMMDD`                                                                               | `UNTIL=20261231` |
+| `COUNT`           | Número máximo de repeticiones, incluido el inicio de la serie                                                              | `COUNT=10`       |
 
 ```tsx
 const recurringEvent: Event = {
@@ -901,7 +905,7 @@ const recurringEvent: Event = {
 };
 ```
 
-La vista Mes expande estas reglas dentro de su intervalo visible. Las repeticiones generadas solo se utilizan para la visualización y mantienen un vínculo con el evento principal de la serie, por lo que actualmente las ediciones y eliminaciones afectan a toda la serie. El editor integrado conserva las partes de RRULE no compatibles siempre que sea posible, pero solo las partes indicadas arriba afectan a la expansión de la vista Mes. El editor integrado aún no puede cambiar ni eliminar una sola repetición, pero las series importadas desde `.ics` conservan sus excepciones. `meta.recurrenceExceptions` enumera las repeticiones eliminadas de la serie (`EXDATE`). Un evento que reemplaza una repetición (`RECURRENCE-ID`) tiene el mismo `meta.originalUid` que la serie y esa repetición en `meta.recurrenceId`. Ambos identifican una repetición por su inicio original: `YYYY-MM-DD` en una serie de día completo y un instante UTC como `2026-01-12T14:00:00Z` en una serie con hora.
+Todas las vistas expanden estas reglas dentro de su intervalo visible; cada repetición empieza a la hora del inicio de la serie. Las repeticiones generadas solo se utilizan para la visualización y mantienen un vínculo con el evento principal de la serie, por lo que actualmente las ediciones y eliminaciones afectan a toda la serie. El editor integrado conserva las partes de RRULE no compatibles siempre que sea posible, pero solo las partes indicadas arriba afectan a la expansión. El editor integrado aún no puede cambiar ni eliminar una sola repetición, pero las series importadas desde `.ics` conservan sus excepciones. `meta.recurrenceExceptions` enumera las repeticiones eliminadas de la serie (`EXDATE`). Un evento que reemplaza una repetición (`RECURRENCE-ID`) tiene el mismo `meta.originalUid` que la serie y esa repetición en `meta.recurrenceId`. Ambos identifican una repetición por su inicio original: `YYYY-MM-DD` en una serie de día completo y un instante UTC como `2026-01-12T14:00:00Z` en una serie con hora.
 
 ## Buenas prácticas
 

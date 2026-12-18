@@ -15,6 +15,7 @@ import {
 import { EventDetailPanelHost } from '@/components/calendarEvent/components/EventDetailPanelHost';
 import { useEventActivation } from '@/components/common/useEventActivation';
 import ViewHeader from '@/components/common/ViewHeader';
+import { useExpandedEvents } from '@/hooks/useExpandedEvents';
 import { useLocale } from '@/locale';
 import { formatDateLabel } from '@/locale/intl';
 import { monthViewContainer } from '@/styles/classNames';
@@ -165,6 +166,21 @@ export const GridYearView = ({
   const showTimedEvents = config?.showTimedEventsInYearView ?? false;
   const heatmapLevels = config?.gridHeatmapLevels ?? 5;
   const appTimeZone = app.timeZone;
+  const yearRange = useMemo(
+    () => ({
+      start: createCalendarDate(currentYear, 0, 1, calendarSystem),
+      end: new Date(
+        createCalendarDate(currentYear + 1, 0, 1, calendarSystem).getTime() - 1
+      ),
+    }),
+    [currentYear, calendarSystem]
+  );
+  const displayEvents = useExpandedEvents(
+    rawEvents,
+    yearRange.start,
+    yearRange.end,
+    appTimeZone
+  );
 
   const today = useMemo(() => {
     const t = getTodayInTimeZone(appTimeZone);
@@ -285,26 +301,26 @@ export const GridYearView = ({
   const heatmapEventMap = useMemo(
     () =>
       buildDayEventMap(
-        rawEvents,
+        displayEvents,
         currentYear,
         showTimedEvents,
         appTimeZone,
         calendarSystem
       ),
-    [rawEvents, currentYear, showTimedEvents, appTimeZone, calendarSystem]
+    [displayEvents, currentYear, showTimedEvents, appTimeZone, calendarSystem]
   );
 
   // Full event map for popup (shows all events regardless of filter)
   const fullEventMap = useMemo(
     () =>
       buildDayEventMap(
-        rawEvents,
+        displayEvents,
         currentYear,
         true,
         appTimeZone,
         calendarSystem
       ),
-    [rawEvents, currentYear, appTimeZone, calendarSystem]
+    [displayEvents, currentYear, appTimeZone, calendarSystem]
   );
 
   // Week day header labels (narrow: M T W T F S S)

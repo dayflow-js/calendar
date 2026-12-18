@@ -18,6 +18,7 @@ import ViewHeader from '@/components/common/ViewHeader';
 import WeekComponent from '@/components/monthView/WeekComponent';
 import { useCalendarDrop } from '@/hooks/useCalendarDrop';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useExpandedEvents } from '@/hooks/useExpandedEvents';
 import { useMonthGridKeyboard } from '@/hooks/useMonthGridKeyboard';
 import {
   useVirtualMonthScroll,
@@ -50,7 +51,6 @@ import {
   temporalToVisualDate,
   generateUniKey,
 } from '@/utils';
-import { expandRecurringEvents } from '@/utils/recurrence';
 
 /** Compute the 6 weeks that fill a month-view grid for the given date. */
 const getMonthWeeks = (
@@ -276,15 +276,11 @@ const MonthView = ({
     return { start, end };
   }, [currentDateMonth, currentDateYear]);
 
-  const renderEvents = useMemo(
-    () =>
-      expandRecurringEvents(
-        events,
-        recurrenceRange.start,
-        recurrenceRange.end,
-        appTimeZone
-      ),
-    [appTimeZone, events, recurrenceRange]
+  const renderEvents = useExpandedEvents(
+    events,
+    recurrenceRange.start,
+    recurrenceRange.end,
+    appTimeZone
   );
 
   const eventsByWeek = useMemo(() => {

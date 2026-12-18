@@ -18,7 +18,7 @@ Das standardmäßige schwebende Detail-Panel und der modale Dialog enthalten den
 - **Benutzerdefiniert** öffnet einen eigenen Dialog, in dem Sie die Häufigkeit, das Intervall und – bei einer wöchentlichen Regel – einen oder mehrere Wochentage auswählen können.
 - **Wiederholung beenden** kann Nie, An einem Datum oder Nach einer bestimmten Anzahl von Vorkommen sein.
 
-Die Wiederholungseinstellungen werden im Termin unter `meta.recurring` und `meta.recurrenceRule` gespeichert. Die Monatsansicht erweitert unterstützte Regeln zu sichtbaren Vorkommen und sortiert Termine mit Uhrzeit nach ihrer Startzeit in der konfigurierten Zeitzone des Kalenders. Das Bearbeiten oder Löschen eines generierten Vorkommens wirkt sich derzeit auf die gesamte Serie aus; einzelne Vorkommen können noch nicht bearbeitet werden.
+Die Wiederholungseinstellungen werden im Termin unter `meta.recurring` und `meta.recurrenceRule` gespeichert. Jede Ansicht erweitert unterstützte Regeln zu sichtbaren Vorkommen und sortiert Termine mit Uhrzeit nach ihrer Startzeit in der konfigurierten Zeitzone des Kalenders. Das Bearbeiten oder Löschen eines generierten Vorkommens wirkt sich derzeit auf die gesamte Serie aus; einzelne Vorkommen können noch nicht bearbeitet werden.
 
 ```tsx
 import { Temporal } from 'temporal-polyfill';

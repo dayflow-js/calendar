@@ -18,7 +18,7 @@ El panel flotante de detalle y el diálogo modal incluyen el mismo editor de rep
 - **Personalizado** abre un diálogo específico donde puedes elegir la frecuencia, el intervalo y, en las reglas semanales, uno o varios días de la semana.
 - **Finalizar repetición** puede configurarse como Nunca, En una fecha o Después de un número determinado de repeticiones.
 
-La configuración se guarda en el evento como `meta.recurring` y `meta.recurrenceRule`. La vista Mes expande las reglas compatibles en repeticiones visibles y ordena los eventos con hora por su hora de inicio en la zona horaria configurada del calendario. Actualmente, editar o eliminar una repetición generada afecta a toda la serie; todavía no se admite editar una sola repetición.
+La configuración se guarda en el evento como `meta.recurring` y `meta.recurrenceRule`. Todas las vistas expanden las reglas compatibles en repeticiones visibles y ordena los eventos con hora por su hora de inicio en la zona horaria configurada del calendario. Actualmente, editar o eliminar una repetición generada afecta a toda la serie; todavía no se admite editar una sola repetición.
 
 ```tsx
 import { Temporal } from 'temporal-polyfill';
