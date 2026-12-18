@@ -44,12 +44,10 @@ function parseProperty(
 }
 
 function unescapeText(value: string): string {
-  return value
-    .replaceAll('\\N', '\n')
-    .replaceAll('\\n', '\n')
-    .replaceAll('\\;', ';')
-    .replaceAll('\\,', ',')
-    .replaceAll('\\\\', '\\');
+  // One pass: in "C:\\new" the "\\" is an escaped backslash, not the start of "\n".
+  return value.replaceAll(/\\([\\;,nN])/g, (_, char: string) =>
+    char === 'n' || char === 'N' ? '\n' : char
+  );
 }
 
 function parseTextList(value: string): string[] {

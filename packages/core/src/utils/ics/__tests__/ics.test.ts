@@ -218,5 +218,22 @@ END:VCALENDAR`;
         (mockEvent.start as unknown as { minute: number }).minute
       );
     });
+
+    it('should keep backslashes in text after generate -> parse', () => {
+      const event: Event = {
+        ...mockEvent,
+        title: 'Notes in C:\\new',
+        description: 'Files: C:\\Users\\Nina\\notes; \\, done',
+        meta: { location: 'Room \\N1' },
+      };
+
+      const result = parseICS(generateICS([event]));
+
+      expect(result.events[0].title).toBe('Notes in C:\\new');
+      expect(result.events[0].description).toBe(
+        'Files: C:\\Users\\Nina\\notes; \\, done'
+      );
+      expect(result.events[0].meta?.location).toBe('Room \\N1');
+    });
   });
 });
