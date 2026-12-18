@@ -31,6 +31,22 @@ export interface ICSVEvent {
   categories?: string[];
   /** Recurrence rule (RRULE value) */
   rrule?: string;
+  /** Occurrences removed from the series (EXDATE) */
+  exdates?: ICSDateValue[];
+  /** Start of the occurrence this event replaces (RECURRENCE-ID) */
+  recurrenceId?: ICSDateValue;
+  /** DURATION value, used when DTEND is absent */
+  duration?: string;
+  /** STATUS value, upper case (CONFIRMED, TENTATIVE, CANCELLED) */
+  status?: string;
+}
+
+/**
+ * A DATE or DATE-TIME value with its parameters
+ */
+export interface ICSDateValue {
+  value: string;
+  params?: ICSDateParams;
 }
 
 /**

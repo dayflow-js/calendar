@@ -901,7 +901,7 @@ const recurringEvent: Event = {
 };
 ```
 
-La vista Mes expande estas reglas dentro de su intervalo visible. Las repeticiones generadas solo se utilizan para la visualización y mantienen un vínculo con el evento principal de la serie, por lo que actualmente las ediciones y eliminaciones afectan a toda la serie. El editor integrado conserva las partes de RRULE no compatibles siempre que sea posible, pero solo las partes indicadas arriba afectan a la expansión de la vista Mes. Todavía no se admiten excepciones para una sola repetición.
+La vista Mes expande estas reglas dentro de su intervalo visible. Las repeticiones generadas solo se utilizan para la visualización y mantienen un vínculo con el evento principal de la serie, por lo que actualmente las ediciones y eliminaciones afectan a toda la serie. El editor integrado conserva las partes de RRULE no compatibles siempre que sea posible, pero solo las partes indicadas arriba afectan a la expansión de la vista Mes. El editor integrado aún no puede cambiar ni eliminar una sola repetición, pero las series importadas desde `.ics` conservan sus excepciones. `meta.recurrenceExceptions` enumera las repeticiones eliminadas de la serie (`EXDATE`). Un evento que reemplaza una repetición (`RECURRENCE-ID`) tiene el mismo `meta.originalUid` que la serie y esa repetición en `meta.recurrenceId`. Ambos identifican una repetición por su inicio original: `YYYY-MM-DD` en una serie de día completo y un instante UTC como `2026-01-12T14:00:00Z` en una serie con hora.
 
 ## Buenas prácticas
 

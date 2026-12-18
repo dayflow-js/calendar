@@ -923,7 +923,7 @@ const recurringEvent: Event = {
 };
 ```
 
-The Month view expands these rules inside its visible range. Generated occurrences are render-only and retain a link to the series master, so edits and deletes currently apply to the whole series. Unsupported RRULE parts are preserved when the built-in editor can do so, but only the parts listed above affect the built-in Month view expansion. Single-occurrence exceptions are not yet supported.
+The Month view expands these rules inside its visible range. Generated occurrences are render-only and retain a link to the series master, so edits and deletes currently apply to the whole series. Unsupported RRULE parts are preserved when the built-in editor can do so, but only the parts listed above affect the built-in Month view expansion. The built-in editor cannot change or delete a single occurrence yet, but series imported from `.ics` keep their exceptions. `meta.recurrenceExceptions` lists the occurrences removed from the series (`EXDATE`). An event that replaces one occurrence (`RECURRENCE-ID`) has the same `meta.originalUid` as the series and that occurrence in `meta.recurrenceId`. Both identify an occurrence by its original start: `YYYY-MM-DD` for an all-day series, a UTC instant such as `2026-01-12T14:00:00Z` for a timed one.
 
 ## Best Practices
 

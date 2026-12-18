@@ -901,7 +901,7 @@ const recurringEvent: Event = {
 };
 ```
 
-La vue Mois développe ces règles dans son intervalle visible. Les occurrences générées servent uniquement à l'affichage et conservent un lien avec l'événement principal de la série ; les modifications et suppressions s'appliquent donc actuellement à toute la série. Les parties RRULE non prises en charge sont conservées lorsque l'éditeur intégré le permet, mais seules les parties indiquées ci-dessus influencent le développement dans la vue Mois. Les exceptions portant sur une seule occurrence ne sont pas encore prises en charge.
+La vue Mois développe ces règles dans son intervalle visible. Les occurrences générées servent uniquement à l'affichage et conservent un lien avec l'événement principal de la série ; les modifications et suppressions s'appliquent donc actuellement à toute la série. Les parties RRULE non prises en charge sont conservées lorsque l'éditeur intégré le permet, mais seules les parties indiquées ci-dessus influencent le développement dans la vue Mois. L'éditeur intégré ne peut pas encore modifier ou supprimer une seule occurrence, mais les séries importées depuis un fichier `.ics` conservent leurs exceptions. `meta.recurrenceExceptions` liste les occurrences retirées de la série (`EXDATE`). Un événement qui remplace une occurrence (`RECURRENCE-ID`) a le même `meta.originalUid` que la série et cette occurrence dans `meta.recurrenceId`. Les deux désignent une occurrence par son début d'origine : `YYYY-MM-DD` pour une série sur la journée entière, un instant UTC comme `2026-01-12T14:00:00Z` pour une série avec heure.
 
 ## Bonnes pratiques
 

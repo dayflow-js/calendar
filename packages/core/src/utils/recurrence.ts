@@ -158,6 +158,52 @@ type EventTemporal = Event['start'];
 const getPlainDate = (value: EventTemporal) =>
   isPlainDate(value) ? value : value.toPlainDate();
 
+/**
+ * Identifies one occurrence of a series by its original start: the date of an
+ * all-day occurrence, the UTC instant of a zoned one. Used for
+ * `meta.recurrenceExceptions` on a series and `meta.recurrenceId` on an event
+ * that replaces one of its occurrences.
+ */
+export const getRecurrenceInstanceKey = (value: EventTemporal): string =>
+  isZonedDateTime(value) ? value.toInstant().toString() : value.toString();
+
+const getStringList = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+
+/** Series UID → occurrences replaced by another event (RECURRENCE-ID). */
+const getReplacedOccurrences = (events: Event[]): Map<string, Set<string>> => {
+  const replaced = new Map<string, Set<string>>();
+  for (const event of events) {
+    const uid = event.meta?.originalUid;
+    const recurrenceId = event.meta?.recurrenceId;
+    if (typeof uid !== 'string' || typeof recurrenceId !== 'string') continue;
+    const keys = replaced.get(uid) ?? new Set<string>();
+    keys.add(recurrenceId);
+    replaced.set(uid, keys);
+  }
+  return replaced;
+};
+
+/** Occurrences the series does not show: EXDATE, or replaced by another event. */
+const getSkippedOccurrences = (
+  event: Event,
+  replaced: Map<string, Set<string>>
+): Set<string> => {
+  const uid = event.meta?.originalUid;
+  return new Set([
+    ...getStringList(event.meta?.recurrenceExceptions),
+    ...(typeof uid === 'string' ? (replaced.get(uid) ?? []) : []),
+  ]);
+};
+
+const isSkippedOccurrence = (occurrence: Event, skipped: Set<string>) =>
+  skipped.size > 0 &&
+  (skipped.has(getRecurrenceInstanceKey(occurrence.start)) ||
+    // An EXDATE written as a DATE removes that day's occurrence.
+    skipped.has(getPlainDate(occurrence.start).toString()));
+
 const getRecurrenceDuration = (
   frequency: RecurrenceFrequency,
   amount: number
@@ -281,6 +327,7 @@ export const expandRecurringEvents = (
   timeZone?: string
 ): Event[] => {
   const expanded: Event[] = [];
+  const replaced = getReplacedOccurrences(events);
 
   for (const event of events) {
     const recurrence = parseEventRecurrence(event);
@@ -288,6 +335,7 @@ export const expandRecurringEvents = (
       expanded.push(event);
       continue;
     }
+    const skipped = getSkippedOccurrences(event, replaced);
 
     const maxOccurrences =
       recurrence.end.type === 'after'
@@ -342,7 +390,9 @@ export const expandRecurringEvents = (
             break;
           }
 
+          // Skipped occurrences still count toward COUNT (RFC 5545).
           validOccurrenceCount++;
+          if (isSkippedOccurrence(occurrence, skipped)) continue;
           const occurrenceEnd = temporalToVisualDate(
             occurrence.end,
             timeZone
@@ -379,6 +429,7 @@ export const expandRecurringEvents = (
       const occurrence = createOccurrence(event, recurrence, index);
       if (!occurrence) continue;
       validOccurrenceCount++;
+      if (isSkippedOccurrence(occurrence, skipped)) continue;
 
       const occurrenceStart = temporalToVisualDate(
         occurrence.start,
