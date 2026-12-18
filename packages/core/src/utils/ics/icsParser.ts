@@ -5,12 +5,9 @@
  * Supports standard RFC 5545 VEVENT components.
  */
 
+import { extractVEvents, unfoldICSLines } from './primitives';
 import { ICSImportOptions, ICSImportResult } from './types';
-import {
-  parseVEventLines,
-  convertToDayFlowEvent,
-  extractVEvents,
-} from './utils';
+import { parseVEventLines, convertToDayFlowEvent } from './utils';
 
 /**
  * Main function to parse ICS content string
@@ -32,17 +29,14 @@ export function parseICS(
   };
 
   try {
-    // 1. Unfold lines (handle split lines starting with space/tab)
-    const unfoldedContent = icsContent.replaceAll(/(\r\n|\n|\r)[ \t]/g, '');
+    // 1. Normalize line endings and unfold continuation lines
+    const lines = unfoldICSLines(icsContent);
 
-    // 2. Split into lines and normalize line endings
-    const lines = unfoldedContent.split(/\r\n|\n|\r/);
-
-    // 3. Extract VEVENT blocks
+    // 2. Extract VEVENT blocks
     const vevents = extractVEvents(lines);
     result.totalParsed = vevents.length;
 
-    // 4. Parse each VEVENT
+    // 3. Parse each VEVENT
     vevents.forEach((veventLines, index) => {
       try {
         const icsEvent = parseVEventLines(veventLines);

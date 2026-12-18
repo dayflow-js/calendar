@@ -18,3 +18,4 @@ export type {
   KnownMeetingProviderId,
 } from './types/event';
 export { createEventConference } from './utils/meetingUtils';
+export * from './utils/ics/primitives';
