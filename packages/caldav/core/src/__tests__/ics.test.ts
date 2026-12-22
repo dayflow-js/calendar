@@ -179,6 +179,43 @@ describe('parseICalendar', () => {
     expect(vevent.description).toBe('C:\\Users\\Nina\\; \\,');
   });
 
+  it('does not read the fields of a reminder as the event fields', () => {
+    const ical = VCAL_WRAPPER(
+      [
+        'BEGIN:VEVENT',
+        'UID:alarm-1@test',
+        'SUMMARY:Dentist',
+        'DTSTART:20250101T100000Z',
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:Reminder',
+        'TRIGGER:-PT15M',
+        'END:VALARM',
+        'DESCRIPTION:Bring the forms',
+        'END:VEVENT',
+      ].join('\r\n')
+    );
+
+    const [vevent] = parseICalendar(ical);
+    expect(vevent.summary).toBe('Dentist');
+    expect(vevent.description).toBe('Bring the forms');
+  });
+
+  it('reads lower-case component names', () => {
+    const ical = [
+      'begin:vcalendar',
+      'begin:vevent',
+      'uid:lower@test',
+      'dtstart:20250101T100000Z',
+      'end:vevent',
+      'end:vcalendar',
+    ].join('\r\n');
+
+    expect(parseICalendar(ical).map(vevent => vevent.uid)).toEqual([
+      'lower@test',
+    ]);
+  });
+
   it('unfolds long lines before parsing', () => {
     const longSummary = 'A'.repeat(60) + 'B'.repeat(60);
     const ical = VCAL_WRAPPER(
@@ -267,6 +304,14 @@ describe('parseICalDate', () => {
     expect(pdt.hour).toBe(14);
     expect(pdt.minute).toBe(30);
     expect('timeZoneId' in pdt).toBe(false);
+  });
+
+  it('keeps the wall-clock time of a Windows TZID instead of failing', () => {
+    const result = parseICalDate({
+      value: '20250101T100000',
+      params: { TZID: 'Eastern Standard Time' },
+    });
+    expect(result.toString()).toBe('2025-01-01T10:00:00');
   });
 });
 

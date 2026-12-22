@@ -901,7 +901,7 @@ const recurringEvent: Event = {
 };
 ```
 
-Die Monatsansicht erweitert diese Regeln innerhalb ihres sichtbaren Bereichs. Generierte Vorkommen dienen nur der Darstellung und behalten die Verknüpfung zum Haupttermin der Serie, daher wirken sich Bearbeitungen und Löschungen derzeit auf die gesamte Serie aus. Nicht unterstützte RRULE-Bestandteile bleiben erhalten, soweit der eingebaute Editor dies ermöglicht; für die Erweiterung in der Monatsansicht werden jedoch nur die oben aufgeführten Bestandteile berücksichtigt. Ausnahmen für einzelne Vorkommen werden noch nicht unterstützt.
+Die Monatsansicht erweitert diese Regeln innerhalb ihres sichtbaren Bereichs. Generierte Vorkommen dienen nur der Darstellung und behalten die Verknüpfung zum Haupttermin der Serie, daher wirken sich Bearbeitungen und Löschungen derzeit auf die gesamte Serie aus. Nicht unterstützte RRULE-Bestandteile bleiben erhalten, soweit der eingebaute Editor dies ermöglicht; für die Erweiterung in der Monatsansicht werden jedoch nur die oben aufgeführten Bestandteile berücksichtigt. Der eingebaute Editor kann einzelne Vorkommen noch nicht ändern oder löschen, aber aus `.ics` importierte Serien behalten ihre Ausnahmen. `meta.recurrenceExceptions` listet die aus der Serie entfernten Vorkommen (`EXDATE`). Ein Termin, der ein Vorkommen ersetzt (`RECURRENCE-ID`), hat dieselbe `meta.originalUid` wie die Serie und dieses Vorkommen in `meta.recurrenceId`. Beide bezeichnen ein Vorkommen über seinen ursprünglichen Beginn: `YYYY-MM-DD` bei ganztägigen Serien, ein UTC-Zeitpunkt wie `2026-01-12T14:00:00Z` bei Serien mit Uhrzeit.
 
 ## Bewährte Vorgehensweisen
 
