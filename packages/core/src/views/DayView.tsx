@@ -26,6 +26,7 @@ import { EventLayoutCalculator } from '@/components/eventLayout';
 import { getWeekStart } from '@/components/weekView/util';
 import { defaultDragConfig } from '@/core/config';
 import { useCalendarDrop } from '@/hooks/useCalendarDrop';
+import { useExpandedEvents } from '@/hooks/useExpandedEvents';
 import { useResponsiveMonthConfig } from '@/hooks/virtualScroll';
 import { useDragForView } from '@/plugins/dragBridge';
 import {
@@ -107,7 +108,10 @@ const DayView = ({
   const selectedEvent = useMemo(
     () =>
       selectedEventId
-        ? events.find(e => e.id === selectedEventId) || null
+        ? events.find(e => e.id === selectedEventId) ||
+          // An occurrence of a series selects the series.
+          events.find(e => e.id === selectedEventId.split('::')[0]) ||
+          null
         : null,
     [selectedEventId, events]
   );
@@ -220,9 +224,28 @@ const DayView = ({
   const appTimeZone = app.timeZone;
 
   // Events for the current date
+  const dayRange = useMemo(() => {
+    const start = new Date(currentDate);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    return { start, end };
+  }, [currentDate]);
+  const displayEvents = useExpandedEvents(
+    events,
+    dayRange.start,
+    dayRange.end,
+    appTimeZone
+  );
   const currentDayEvents = useMemo(
-    () => filterDayEvents(events, currentDate, currentWeekStart, appTimeZone),
-    [events, currentDate, currentWeekStart, appTimeZone]
+    () =>
+      filterDayEvents(
+        displayEvents,
+        currentDate,
+        currentWeekStart,
+        appTimeZone
+      ),
+    [displayEvents, currentDate, currentWeekStart, appTimeZone]
   );
 
   // Prepare events for layout calculation

@@ -902,13 +902,17 @@ const event: Event = {
 
 The built-in event detail panel and dialog read and write recurrence settings through `event.meta`. Set `recurring: true` and provide an RRULE-style `recurrenceRule`:
 
-| Rule part  | Meaning                                                       | Example          |
-| :--------- | :------------------------------------------------------------ | :--------------- |
-| `FREQ`     | Required frequency: `DAILY`, `WEEKLY`, `MONTHLY`, or `YEARLY` | `FREQ=WEEKLY`    |
-| `INTERVAL` | Repeat every N frequency units; defaults to `1`               | `INTERVAL=2`     |
-| `BYDAY`    | Weekdays for a custom weekly rule                             | `BYDAY=MO,WE,FR` |
-| `UNTIL`    | Inclusive end date in `YYYYMMDD` format                       | `UNTIL=20261231` |
-| `COUNT`    | Maximum number of occurrences, including the series start     | `COUNT=10`       |
+| Rule part    | Meaning                                                                                                          | Example          |
+| :----------- | :--------------------------------------------------------------------------------------------------------------- | :--------------- |
+| `FREQ`       | Required frequency: `DAILY`, `WEEKLY`, `MONTHLY`, or `YEARLY`                                                    | `FREQ=WEEKLY`    |
+| `INTERVAL`   | Repeat every N frequency units; defaults to `1`                                                                  | `INTERVAL=2`     |
+| `BYDAY`      | Weekdays; in monthly and yearly rules a number picks one, such as `3TH` (third Thursday) or `-1FR` (last Friday) | `BYDAY=MO,WE,FR` |
+| `BYMONTHDAY` | Days of the month; negative values count from the end                                                            | `BYMONTHDAY=-1`  |
+| `BYMONTH`    | Months of the year                                                                                               | `BYMONTH=11`     |
+| `BYSETPOS`   | Picks from the days a period matches, such as the last weekday                                                   | `BYSETPOS=-1`    |
+| `WKST`       | First day of the week for `INTERVAL` in weekly rules; defaults to `MO`                                           | `WKST=SU`        |
+| `UNTIL`      | Inclusive end date in `YYYYMMDD` format                                                                          | `UNTIL=20261231` |
+| `COUNT`      | Maximum number of occurrences, including the series start                                                        | `COUNT=10`       |
 
 ```tsx
 const recurringEvent: Event = {
@@ -923,7 +927,7 @@ const recurringEvent: Event = {
 };
 ```
 
-The Month view expands these rules inside its visible range. Generated occurrences are render-only and retain a link to the series master, so edits and deletes currently apply to the whole series. Unsupported RRULE parts are preserved when the built-in editor can do so, but only the parts listed above affect the built-in Month view expansion. The built-in editor cannot change or delete a single occurrence yet, but series imported from `.ics` keep their exceptions. `meta.recurrenceExceptions` lists the occurrences removed from the series (`EXDATE`). An event that replaces one occurrence (`RECURRENCE-ID`) has the same `meta.originalUid` as the series and that occurrence in `meta.recurrenceId`. Both identify an occurrence by its original start: `YYYY-MM-DD` for an all-day series, a UTC instant such as `2026-01-12T14:00:00Z` for a timed one.
+Every view expands these rules inside its visible range; every occurrence starts at the time of the series start. Generated occurrences are render-only and retain a link to the series master, so edits and deletes currently apply to the whole series. Unsupported RRULE parts are preserved when the built-in editor can do so, but only the parts listed above affect expansion. The built-in editor cannot change or delete a single occurrence yet, but series imported from `.ics` keep their exceptions. `meta.recurrenceExceptions` lists the occurrences removed from the series (`EXDATE`). An event that replaces one occurrence (`RECURRENCE-ID`) has the same `meta.originalUid` as the series and that occurrence in `meta.recurrenceId`. Both identify an occurrence by its original start: `YYYY-MM-DD` for an all-day series, a UTC instant such as `2026-01-12T14:00:00Z` for a timed one.
 
 ## Best Practices
 

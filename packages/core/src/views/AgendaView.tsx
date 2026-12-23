@@ -6,6 +6,7 @@ import { TaskCheckbox } from '@/components/calendarEvent/components/TaskCheckbox
 import { TaskPriorityIndicator } from '@/components/common/TaskPriorityIndicator';
 import { useEventActivation } from '@/components/common/useEventActivation';
 import ViewHeader from '@/components/common/ViewHeader';
+import { useExpandedEvents } from '@/hooks/useExpandedEvents';
 import { useResponsiveMonthConfig } from '@/hooks/virtualScroll';
 import { useLocale } from '@/locale';
 import { formatDateLabel, formatDateRangeLabel } from '@/locale/intl';
@@ -424,17 +425,23 @@ const AgendaView = ({
     [daysToShow, rangeStart]
   );
 
+  const displayEvents = useExpandedEvents(
+    events,
+    rangeStart,
+    rangeEnd,
+    app.timeZone
+  );
   const groups = useMemo(
     () =>
       buildAgendaGroups(
         app,
-        events,
+        displayEvents,
         rangeStart,
         daysToShow,
         showEmptyDays,
         timeFormat
       ),
-    [app, daysToShow, events, rangeStart, showEmptyDays, timeFormat]
+    [app, daysToShow, displayEvents, rangeStart, showEmptyDays, timeFormat]
   );
 
   const title = useMemo(

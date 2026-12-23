@@ -249,6 +249,50 @@ describe('expandRRule – MONTHLY', () => {
       '2025-05-15',
     ]);
   });
+
+  it('generates the nth weekday of each month', () => {
+    const occurrences = expandRRule(
+      'FREQ=MONTHLY;BYDAY=3WE',
+      dtstart,
+      rangeStart,
+      rangeEnd
+    );
+    const dates = (occurrences as Temporal.PlainDate[]).map(d => d.toString());
+    expect(dates).toEqual([
+      '2025-01-15',
+      '2025-02-19',
+      '2025-03-19',
+      '2025-04-16',
+      '2025-05-21',
+    ]);
+  });
+
+  it('generates the last day of each month', () => {
+    const occurrences = expandRRule(
+      'FREQ=MONTHLY;BYMONTHDAY=-1',
+      dtstart,
+      rangeStart,
+      Temporal.PlainDate.from('2025-04-01')
+    );
+    const dates = (occurrences as Temporal.PlainDate[]).map(d => d.toString());
+    expect(dates).toEqual(['2025-01-31', '2025-02-28', '2025-03-31']);
+  });
+});
+
+describe('expandRRule – UNTIL in UTC', () => {
+  it('ends a zoned series on the local day UNTIL falls on', () => {
+    const occurrences = expandRRule(
+      'FREQ=DAILY;UNTIL=20261102T045959Z',
+      Temporal.ZonedDateTime.from('2026-10-30T10:00[America/New_York]'),
+      Temporal.PlainDate.from('2026-10-01'),
+      Temporal.PlainDate.from('2026-12-01')
+    );
+    expect(occurrences.map(value => value.toString().slice(0, 10))).toEqual([
+      '2026-10-30',
+      '2026-10-31',
+      '2026-11-01',
+    ]);
+  });
 });
 
 describe('expandRRule – YEARLY', () => {

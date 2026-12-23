@@ -22,6 +22,7 @@ import {
 } from '@/components/yearView/utils';
 import { YearEventOverlayHost } from '@/components/yearView/YearEventOverlayHost';
 import { YearRowComponent } from '@/components/yearView/YearRowComponent';
+import { useExpandedEvents } from '@/hooks/useExpandedEvents';
 import { useLocale } from '@/locale';
 import { useDragForView } from '@/plugins/dragBridge';
 import {
@@ -65,6 +66,21 @@ export const DefaultYearView = ({
   const currentYear = dateToCalendarDate(currentDate, calendarSystem).year;
   const rawEvents = app.getEvents();
   const appTimeZone = app.timeZone;
+  const yearRange = useMemo(
+    () => ({
+      start: createCalendarDate(currentYear, 0, 1, calendarSystem),
+      end: new Date(
+        createCalendarDate(currentYear + 1, 0, 1, calendarSystem).getTime() - 1
+      ),
+    }),
+    [currentYear, calendarSystem]
+  );
+  const displayEvents = useExpandedEvents(
+    rawEvents,
+    yearRange.start,
+    yearRange.end,
+    appTimeZone
+  );
   const scrollElementRef = useRef<HTMLDivElement>(null);
   // Stable bucket refs: reused when element refs are identical so YearRowComponent
   // memo comparator can bail out on rows whose events didn't change.
@@ -324,8 +340,8 @@ export const DefaultYearView = ({
   const showTimedEvents = config?.showTimedEventsInYearView ?? false;
 
   const getDayEvents = useCallback(
-    (date: Date) => getEventsForYearDate(rawEvents, date, appTimeZone),
-    [rawEvents, appTimeZone]
+    (date: Date) => getEventsForYearDate(displayEvents, date, appTimeZone),
+    [displayEvents, appTimeZone]
   );
 
   const handleCellClick = useCallback(
@@ -433,8 +449,8 @@ export const DefaultYearView = ({
       createCalendarDate(currentYear + 1, 0, 1, calendarSystem).getTime() - 1;
 
     const result: Event[] = [];
-    for (let i = 0; i < rawEvents.length; i++) {
-      const event = rawEvents[i];
+    for (let i = 0; i < displayEvents.length; i++) {
+      const event = displayEvents[i];
       if (!event.start) continue;
       if (!showTimedEvents && !event.allDay) continue;
       const range = getEventDayRange(event, appTimeZone);
@@ -443,7 +459,13 @@ export const DefaultYearView = ({
       }
     }
     return result;
-  }, [rawEvents, currentYear, showTimedEvents, appTimeZone, calendarSystem]);
+  }, [
+    displayEvents,
+    currentYear,
+    showTimedEvents,
+    appTimeZone,
+    calendarSystem,
+  ]);
 
   // Bucket events into rows in a single O(N + R) pass instead of O(N x R).
   // Most events span 1-2 weeks; we walk forward through rows from the first

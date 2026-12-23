@@ -14,6 +14,7 @@ import {
 import { useEventActivation } from '@/components/common/useEventActivation';
 import ViewHeader from '@/components/common/ViewHeader';
 import { GridContextMenu } from '@/components/contextMenu';
+import { useExpandedEvents } from '@/hooks/useExpandedEvents';
 import { useLocale } from '@/locale';
 import { useDragForView } from '@/plugins/dragBridge';
 import {
@@ -73,6 +74,21 @@ export const FixedWeekYearView = ({
   const currentYear = dateToCalendarDate(currentDate, calendarSystem).year;
   const rawEvents = app.getEvents();
   const appTimeZone = app.timeZone;
+  const yearRange = useMemo(
+    () => ({
+      start: createCalendarDate(currentYear, 0, 1, calendarSystem),
+      end: new Date(
+        createCalendarDate(currentYear + 1, 0, 1, calendarSystem).getTime() - 1
+      ),
+    }),
+    [currentYear, calendarSystem]
+  );
+  const displayEvents = useExpandedEvents(
+    rawEvents,
+    yearRange.start,
+    yearRange.end,
+    appTimeZone
+  );
   const startOfWeek = config?.startOfWeek ?? 1;
 
   // Refs for synchronized scrolling
@@ -346,8 +362,8 @@ export const FixedWeekYearView = ({
   const showTimedEvents = config?.showTimedEventsInYearView ?? false;
 
   const getDayEvents = useCallback(
-    (date: Date) => getEventsForYearDate(rawEvents, date, appTimeZone),
-    [rawEvents, appTimeZone]
+    (date: Date) => getEventsForYearDate(displayEvents, date, appTimeZone),
+    [displayEvents, appTimeZone]
   );
 
   const handleCellClick = useCallback(
@@ -445,8 +461,8 @@ export const FixedWeekYearView = ({
       createCalendarDate(currentYear + 1, 0, 1, calendarSystem).getTime() - 1;
 
     const result: Event[] = [];
-    for (let i = 0; i < rawEvents.length; i++) {
-      const event = rawEvents[i];
+    for (let i = 0; i < displayEvents.length; i++) {
+      const event = displayEvents[i];
       if (!event.start) continue;
       if (!showTimedEvents && !event.allDay) continue;
       const range = getEventDayRange(event, appTimeZone);
@@ -455,7 +471,13 @@ export const FixedWeekYearView = ({
       }
     }
     return result;
-  }, [rawEvents, currentYear, showTimedEvents, appTimeZone, calendarSystem]);
+  }, [
+    displayEvents,
+    currentYear,
+    showTimedEvents,
+    appTimeZone,
+    calendarSystem,
+  ]);
 
   // Generate data for all 12 months with event segments
   const monthsData = useMemo<FixedWeekMonthData[]>(

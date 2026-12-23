@@ -18,7 +18,7 @@ Le panneau de détail flottant et la boîte de dialogue modale proposent le mêm
 - **Personnalisé** ouvre une boîte de dialogue dédiée dans laquelle vous pouvez choisir la fréquence, l'intervalle et, pour une règle hebdomadaire, un ou plusieurs jours de la semaine.
 - **Fin de la répétition** peut être définie sur Jamais, À une date ou Après un certain nombre d'occurrences.
 
-Les paramètres de répétition sont enregistrés sur l'événement dans `meta.recurring` et `meta.recurrenceRule`. La vue Mois développe les règles prises en charge en occurrences visibles et trie les événements avec horaire selon leur heure de début dans le fuseau horaire configuré du calendrier. La modification ou la suppression d'une occurrence générée s'applique actuellement à toute la série ; la modification d'une seule occurrence n'est pas encore prise en charge.
+Les paramètres de répétition sont enregistrés sur l'événement dans `meta.recurring` et `meta.recurrenceRule`. Toutes les vues développent les règles prises en charge en occurrences visibles et trie les événements avec horaire selon leur heure de début dans le fuseau horaire configuré du calendrier. La modification ou la suppression d'une occurrence générée s'applique actuellement à toute la série ; la modification d'une seule occurrence n'est pas encore prise en charge.
 
 ```tsx
 import { Temporal } from 'temporal-polyfill';
