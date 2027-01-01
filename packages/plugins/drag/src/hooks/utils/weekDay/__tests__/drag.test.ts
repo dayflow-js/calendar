@@ -12,6 +12,19 @@ describe('weekDayDrag', () => {
     expect(getAllDayEventDurationDays(start, end, false)).toBe(2);
   });
 
+  it('keeps the all-day duration across a 23-hour day', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+
+    try {
+      const start = new Date(2026, 2, 7);
+      const end = new Date(2026, 2, 9);
+
+      expect(getAllDayEventDurationDays(start, end, true)).toBe(3);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('builds desktop week/day create drag state', () => {
     const { dragState, dragUpdates } = buildWeekDayCreateStartData({
       clientX: 100,

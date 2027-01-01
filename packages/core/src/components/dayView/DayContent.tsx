@@ -33,7 +33,7 @@ import {
   ICalendarApp,
   ViewType,
 } from '@/types';
-import { formatTime, scrollbarTakesSpace } from '@/utils';
+import { daysDifference, formatTime, scrollbarTakesSpace } from '@/utils';
 import {
   startPendingCreate,
   finalizeCreateOnDblClick,
@@ -309,16 +309,16 @@ export const DayContent = ({
                 style={{ minHeight: `${allDayAreaHeight}px` }}
                 onClick={() => onDateChange?.(currentDate)}
                 onMouseDown={e => {
-                  const currentDayIndex = Math.floor(
-                    (currentDate.getTime() - currentWeekStart.getTime()) /
-                      (24 * 60 * 60 * 1000)
+                  const currentDayIndex = daysDifference(
+                    currentWeekStart,
+                    currentDate
                   );
                   handleCreateAllDayEvent?.(e, currentDayIndex);
                 }}
                 onDblClick={e => {
-                  const currentDayIndex = Math.floor(
-                    (currentDate.getTime() - currentWeekStart.getTime()) /
-                      (24 * 60 * 60 * 1000)
+                  const currentDayIndex = daysDifference(
+                    currentWeekStart,
+                    currentDate
                   );
                   handleCreateAllDayEvent?.(e, currentDayIndex);
                 }}
@@ -567,9 +567,9 @@ export const DayContent = ({
                     onMouseDown={e => {
                       const hour = getClickedHour(e.clientY);
                       if (hour === null) return;
-                      const dayIndex = Math.floor(
-                        (currentDate.getTime() - currentWeekStart.getTime()) /
-                          (24 * 60 * 60 * 1000)
+                      const dayIndex = daysDifference(
+                        currentWeekStart,
+                        currentDate
                       );
                       startPendingCreate(
                         e,
@@ -582,17 +582,17 @@ export const DayContent = ({
                     onDblClick={e => {
                       const hour = getClickedHour(e.clientY);
                       if (hour === null) return;
-                      const dayIndex = Math.floor(
-                        (currentDate.getTime() - currentWeekStart.getTime()) /
-                          (24 * 60 * 60 * 1000)
+                      const dayIndex = daysDifference(
+                        currentWeekStart,
+                        currentDate
                       );
                       handleCreateStart?.(e, dayIndex, hour);
                       finalizeCreateOnDblClick();
                     }}
                     onTouchStart={e => {
-                      const currentDayIndex = Math.floor(
-                        (currentDate.getTime() - currentWeekStart.getTime()) /
-                          (24 * 60 * 60 * 1000)
+                      const currentDayIndex = daysDifference(
+                        currentWeekStart,
+                        currentDate
                       );
                       handleTouchStart(e, currentDayIndex);
                     }}
@@ -738,9 +738,9 @@ export const DayContent = ({
           app={app}
           onCreateEvent={() => {
             if (handleCreateStart) {
-              const currentDayIndex = Math.floor(
-                (currentDate.getTime() - currentWeekStart.getTime()) /
-                  (24 * 60 * 60 * 1000)
+              const currentDayIndex = daysDifference(
+                currentWeekStart,
+                currentDate
               );
               const isAllDay =
                 contextMenu.date.getHours() === 0 &&

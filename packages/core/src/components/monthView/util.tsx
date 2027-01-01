@@ -179,9 +179,7 @@ export const analyzeMultiDayEventsForWeek = (
       }
 
       // Calculate dayIndex within the current week (0=Monday, 6=Sunday)
-      const dayIndex = Math.floor(
-        (eventStartDate.getTime() - weekStart.getTime()) / (24 * 60 * 60 * 1000)
-      );
+      const dayIndex = daysDifference(weekStart, eventStartDate);
 
       if (dayIndex >= 0 && dayIndex <= daysInWeek - 1) {
         pushSegment({
@@ -245,15 +243,11 @@ export const analyzeMultiDayEventsForWeek = (
     // Calculate weekday index for start and end (0=Monday, 6=Sunday)
     const startDayIndex = Math.max(
       0,
-      Math.floor(
-        (weekEventStart.getTime() - weekStart.getTime()) / (24 * 60 * 60 * 1000)
-      )
+      daysDifference(weekStart, weekEventStart)
     );
     const endDayIndex = Math.min(
       daysInWeek - 1,
-      Math.floor(
-        (weekEventEnd.getTime() - weekStart.getTime()) / (24 * 60 * 60 * 1000)
-      )
+      daysDifference(weekStart, weekEventEnd)
     );
 
     // Determine segment type
@@ -598,9 +592,7 @@ export const analyzeMultiDayRegularEvent = (
     currentDate.setDate(startDate.getDate() + i);
 
     // Calculate the index of the current date in the week
-    const dayIndex = Math.floor(
-      (currentDate.getTime() - weekStart.getTime()) / (24 * 60 * 60 * 1000)
-    );
+    const dayIndex = daysDifference(weekStart, currentDate);
 
     // Skip dates not in the current week
     if (dayIndex < 0 || dayIndex > daysInWeek - 1) continue;
