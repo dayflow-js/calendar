@@ -1,6 +1,7 @@
 import { EventLayoutCalculator } from '@/components/eventLayout';
 import { analyzeMultiDayRegularEvent } from '@/components/monthView/util';
 import { Event, EventLayout } from '@/types';
+import { daysDifference } from '@/utils';
 import { createAllDayDisplayComparator } from '@/utils/allDaySort';
 import {
   createDateWithHour,
@@ -48,9 +49,7 @@ export const filterDayEvents = (
 
   return filtered.map(event => {
     const eventDate = toDate(event.start);
-    const dayDiff = Math.floor(
-      (eventDate.getTime() - currentWeekStart.getTime()) / (24 * 60 * 60 * 1000)
-    );
+    const dayDiff = daysDifference(currentWeekStart, eventDate);
     const correctDay = Math.max(0, Math.min(6, dayDiff));
 
     return {

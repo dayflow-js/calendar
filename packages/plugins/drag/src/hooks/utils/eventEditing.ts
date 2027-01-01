@@ -2,6 +2,7 @@ import {
   Event,
   ICalendarApp,
   dateToZonedDateTime,
+  daysDifference,
   extractHourFromDate,
   getEventEndHour,
   restoreVisualEventToCanonical,
@@ -69,12 +70,7 @@ export const getEffectiveDaySpan = (
   end: Date,
   isAllDay: boolean = false
 ): number => {
-  const startDate = new Date(start);
-  startDate.setHours(0, 0, 0, 0);
-  const endDate = new Date(end);
-  endDate.setHours(0, 0, 0, 0);
-
-  let span = Math.floor((endDate.getTime() - startDate.getTime()) / DAY_IN_MS);
+  const span = daysDifference(start, end);
   if (span <= 0) return 0;
 
   if (!isAllDay && span === 1) {
@@ -99,10 +95,5 @@ export const getDayIndexForDate = (
 ): number => {
   if (!currentWeekStart) return fallback;
 
-  const start = new Date(currentWeekStart);
-  start.setHours(0, 0, 0, 0);
-  const target = new Date(date);
-  target.setHours(0, 0, 0, 0);
-
-  return Math.floor((target.getTime() - start.getTime()) / DAY_IN_MS);
+  return daysDifference(currentWeekStart, date);
 };

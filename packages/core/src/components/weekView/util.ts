@@ -5,7 +5,7 @@ import {
   MultiDayEventSegment,
 } from '@/components/monthView/util';
 import { Event, EventLayout } from '@/types';
-import { createDateWithHour, getDateByDayIndex } from '@/utils';
+import { createDateWithHour, daysDifference, getDateByDayIndex } from '@/utils';
 import { createAllDayDisplayComparator } from '@/utils/allDaySort';
 import { extractHourFromDate, getEventEndHour } from '@/utils/helpers';
 import {
@@ -185,9 +185,7 @@ const classifyEventForWeek = (
   const endDayMs = new Date(eventEnd).setHours(23, 59, 59, 999);
 
   const inWeek = endDayMs >= weekStartMs && startDayMs <= weekEndMs;
-  const dayDiff = Math.floor(
-    (startDayMs - weekStartMs) / (24 * 60 * 60 * 1000)
-  );
+  const dayDiff = daysDifference(new Date(weekStartMs), eventStart);
   const day = Math.max(0, Math.min(daysToShow - 1, dayDiff));
 
   const result = { inWeek, day };

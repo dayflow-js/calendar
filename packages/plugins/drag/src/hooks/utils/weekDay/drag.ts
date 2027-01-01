@@ -2,10 +2,9 @@ import {
   Event,
   WeekDayDragState,
   createDateWithHour,
+  daysDifference,
   temporalToDate,
 } from '@dayflow/core';
-
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 type EditingHours = {
   startDate: Date;
@@ -152,14 +151,7 @@ export const getAllDayEventDurationDays = (
   end: Date,
   inclusive: boolean
 ) => {
-  const startDate = new Date(start);
-  startDate.setHours(0, 0, 0, 0);
-  const endDate = new Date(end);
-  endDate.setHours(0, 0, 0, 0);
-
-  const diff = Math.floor(
-    (endDate.getTime() - startDate.getTime()) / DAY_IN_MS
-  );
+  const diff = daysDifference(start, end);
   return inclusive ? Math.max(1, diff + 1) : Math.max(0, diff);
 };
 

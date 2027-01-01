@@ -25,4 +25,19 @@ describe('eventEditing', () => {
     expect(getDayIndexForDate(weekStart, target)).toBe(3);
     expect(getDayIndexForDate(undefined, target, 8)).toBe(8);
   });
+
+  it('counts calendar days across a 23-hour day', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+
+    try {
+      const weekStart = new Date(2026, 2, 8);
+
+      expect(getDayIndexForDate(weekStart, new Date(2026, 2, 9, 10))).toBe(1);
+      expect(getEffectiveDaySpan(weekStart, new Date(2026, 2, 10), true)).toBe(
+        2
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

@@ -16,6 +16,7 @@ import {
 } from '@/styles/classNames';
 import { Event, WeekDayDragState, ViewType, ICalendarApp } from '@/types';
 import {
+  daysDifference,
   getEventsForDay,
   getAllDayEventsForDay,
   scrollbarTakesSpace,
@@ -459,9 +460,9 @@ export const AllDayRow = (props: AllDayRowProps) => {
             onClose={() => setContextMenu(null)}
             app={app}
             onCreateEvent={() => {
-              const currentDayIndex = Math.floor(
-                (contextMenu.date.getTime() - currentWeekStart.getTime()) /
-                  (24 * 60 * 60 * 1000)
+              const currentDayIndex = daysDifference(
+                currentWeekStart,
+                contextMenu.date
               );
               handleCreateAllDayEvent?.(
                 {

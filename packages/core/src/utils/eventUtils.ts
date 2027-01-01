@@ -12,7 +12,7 @@ import { Temporal } from 'temporal-polyfill';
 
 import { Event } from '@/types';
 
-import { temporalToDate } from './temporal';
+import { daysDifference, temporalToDate } from './temporal';
 
 // ============================================================================
 // Event Tools
@@ -177,18 +177,8 @@ export const createEventWithDate = (
  * @param weekStart Week start date
  * @returns Day index (can be outside 0-6 range for events outside current week)
  */
-export const calculateDayIndex = (eventDate: Date, weekStart: Date): number => {
-  // Get event date start time (00:00:00)
-  const eventDateStart = new Date(eventDate);
-  eventDateStart.setHours(0, 0, 0, 0);
-
-  // Get week start date start time (00:00:00)
-  const weekStartCopy = new Date(weekStart);
-  weekStartCopy.setHours(0, 0, 0, 0);
-  const diffTime = eventDateStart.getTime() - weekStartCopy.getTime();
-
-  return Math.floor(diffTime / (1000 * 60 * 60 * 24)); // Note: Not limited to 0-6 range, as events can be outside current week
-};
+export const calculateDayIndex = (eventDate: Date, weekStart: Date): number =>
+  daysDifference(weekStart, eventDate);
 
 /**
  * Check if event is within current week range
@@ -228,22 +218,8 @@ export const recalculateEventDays = (
  * @param targetDate Target date
  * @returns Day index
  */
-export const getDayIndexByDate = (
-  weekStart: Date,
-  targetDate: Date
-): number => {
-  // Ensure both are start of day for comparison
-  const weekStartCopy = new Date(weekStart);
-  weekStartCopy.setHours(0, 0, 0, 0);
-
-  const targetDateCopy = new Date(targetDate);
-  targetDateCopy.setHours(0, 0, 0, 0);
-
-  const diffTime = targetDateCopy.getTime() - weekStartCopy.getTime();
-
-  // Don't limit return value, return actual day difference
-  return Math.floor(diffTime / (1000 * 60 * 60 * 24));
-};
+export const getDayIndexByDate = (weekStart: Date, targetDate: Date): number =>
+  daysDifference(weekStart, targetDate);
 
 /**
  * Get events within specified week range
