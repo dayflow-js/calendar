@@ -155,6 +155,39 @@ SUMMARY:Trip`)
   });
 });
 
+describe('ICS all-day end', () => {
+  it.each([
+    ['DTEND on the start date', 'DTEND;VALUE=DATE:20260105'],
+    ['DTEND before the start date', 'DTEND;VALUE=DATE:20260104'],
+    ['a zero DURATION', 'DURATION:P0D'],
+  ])('keeps an all-day event with %s on its start date', (_, endLine) => {
+    const [event] = importICS(
+      calendar(`UID:same-day@test
+DTSTART;VALUE=DATE:20260105
+${endLine}
+SUMMARY:Holiday`)
+    );
+
+    expect(event.allDay).toBe(true);
+    expect(event.start.toString()).toBe('2026-01-05');
+    expect(event.end.toString()).toBe('2026-01-05');
+  });
+
+  it.each([
+    ['20260106', '2026-01-05'],
+    ['20260108', '2026-01-07'],
+  ])('reads DTEND %s as the day after the last day', (dtend, lastDay) => {
+    const [event] = importICS(
+      calendar(`UID:exclusive@test
+DTSTART;VALUE=DATE:20260105
+DTEND;VALUE=DATE:${dtend}
+SUMMARY:Trip`)
+    );
+
+    expect(event.end.toString()).toBe(lastDay);
+  });
+});
+
 describe('ICS UNTIL export', () => {
   it('writes the UNTIL of a zoned series in UTC', () => {
     const start = Temporal.ZonedDateTime.from(`2026-01-05T09:00[${TZ}]`);

@@ -312,9 +312,17 @@ export function convertToDayFlowEvent(
   const start = toEventTemporal(startTemporal, tz);
   // RFC 5545: DTEND for all-day events is exclusive (the day after the last
   // day). DayFlow uses inclusive end dates, so subtract 1 day.
-  const end = isPlainDate(endTemporal)
+  let end = isPlainDate(endTemporal)
     ? endTemporal.subtract({ days: 1 })
     : toEventTemporal(endTemporal, tz);
+  // Some calendars write DTEND on the start date for a one-day event.
+  if (
+    isPlainDate(start) &&
+    isPlainDate(end) &&
+    Temporal.PlainDate.compare(end, start) < 0
+  ) {
+    end = start;
+  }
   const recurrenceExceptions = icsEvent.rrule
     ? (icsEvent.exdates ?? [])
         .map(date => toRecurrenceInstanceKey(date, tz))
